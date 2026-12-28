@@ -12,6 +12,9 @@ public class SearchResultModel {
     @SerializedName("total")
     private int total;
 
+    @SerializedName("next_page")
+    private String nextPage;
+
     @SerializedName("results")
     private List<Results> results;
 
@@ -23,8 +26,28 @@ public class SearchResultModel {
         return total;
     }
 
+    public String getNextPage() {
+        return nextPage;
+    }
+
     public List<Results> getResults() {
         return results;
+    }
+
+    public void setTime(String time) {
+        this.time = time;
+    }
+
+    public void setTotal(int total) {
+        this.total = total;
+    }
+
+    public void setNextPage(String nextPage) {
+        this.nextPage = nextPage;
+    }
+
+    public void setResults(List<Results> results) {
+        this.results = results;
     }
 
     public static class Results {
@@ -206,7 +229,7 @@ public class SearchResultModel {
                 return type;
             }
         }
-        
+
         public static class Season {
 
             @SerializedName("link")

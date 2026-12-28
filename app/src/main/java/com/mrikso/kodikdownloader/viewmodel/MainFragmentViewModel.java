@@ -5,22 +5,26 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.mrikso.kodikdownloader.model.EpisodeItem;
+import com.mrikso.kodikdownloader.model.GroupedSearchItem;
 import com.mrikso.kodikdownloader.model.SearchResultModel;
 import com.mrikso.kodikdownloader.repository.KodikRepository;
 import com.mrikso.kodikdownloader.service.KodikVideosService;
+import com.mrikso.kodikdownloader.utils.SearchResultGrouper;
 
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 
 public class MainFragmentViewModel extends ViewModel {
-    private final String TAG = "MainFragmentViewModel";
     private final KodikRepository kodikRepository;
     private final KodikVideosService kodikVideosService;
     private final LiveData<SearchResultModel> searchResults;
-    private final MutableLiveData<Map<String, String>> mapOfVideoLinks = new MutableLiveData<>();
-    private final MutableLiveData<Map<EpisodeItem, Map<String, String>>> mapOfAllVideoLinks =
+    private final Map<String, GroupedSearchItem> groupedItemsByKey = new LinkedHashMap<>();
+    private final MutableLiveData> mapOfVideoLinks = new MutableLiveData<>();
+    private final MutableLiveData>> mapOfAllVideoLinks =
             new MutableLiveData<>();
 
     public MainFragmentViewModel() {
@@ -30,18 +34,17 @@ public class MainFragmentViewModel extends ViewModel {
     }
 
     public void startSearch(String name, int mode) {
-        // Log.i(TAG, "start search + mode " + String.valueOf(mode));
         switch (mode) {
-            case 0: // title mode
+            case 0:
                 kodikRepository.getSearchByTitle(name);
                 break;
-            case 1: // shikimori mode
+            case 1:
                 kodikRepository.getSearchByShikimoriId(name);
                 break;
-            case 2: // kinopoisk mode
+            case 2:
                 kodikRepository.getSearchByKinopoiskId(name);
                 break;
-            case 3: // imdb mode
+            case 3:
                 kodikRepository.getSearchByIMDbId(name);
                 break;
         }
@@ -51,6 +54,22 @@ public class MainFragmentViewModel extends ViewModel {
         return searchResults;
     }
 
+    public List<GroupedSearchItem> groupSearchResults(SearchResultModel model) {
+        groupedItemsByKey.clear();
+        if (model == null || model.getResults() == null) {
+            return Collections.emptyList();
+        }
+        List<GroupedSearchItem> groups = SearchResultGrouper.group(model.getResults());
+        for (GroupedSearchItem group : groups) {
+            groupedItemsByKey.put(group.getKey(), group);
+        }
+        return groups;
+    }
+
+    public GroupedSearchItem getGroupedItem(String key) {
+        return groupedItemsByKey.get(key);
+    }
+
     public void loadVideos(String url) {
         Executors.newSingleThreadExecutor()
                 .execute(() -> mapOfVideoLinks.postValue(kodikVideosService.getVideosMap(url)));
@@ -58,20 +77,21 @@ public class MainFragmentViewModel extends ViewModel {
 
     public void loadVideos(List<EpisodeItem> seasonEpisodes) {
         Executors.newSingleThreadExecutor()
-                .execute(() -> {
-                    try {
-                        mapOfAllVideoLinks.postValue(batchDownload(seasonEpisodes));
-                    } catch (InterruptedException ie) {
-                        ie.printStackTrace();
-                    }
-                });
+                .execute(
+                        () -> {
+                            try {
+                                mapOfAllVideoLinks.postValue(batchDownload(seasonEpisodes));
+                            } catch (InterruptedException ie) {
+                                ie.printStackTrace();
+                            }
+                        });
     }
 
-    public LiveData<Map<String, String>> getVideosMap() {
+    public LiveData> getVideosMap() {
         return mapOfVideoLinks;
     }
 
-    public LiveData<Map<EpisodeItem, Map<String, String>>> getAllVideosMap() {
+    public LiveData>> getAllVideosMap() {
         return mapOfAllVideoLinks;
     }
 

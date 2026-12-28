@@ -1,5 +1,7 @@
 package com.mrikso.kodikdownloader.model;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -13,6 +15,43 @@ public class SearchItem {
     public SearchItem(String title, String url) {
         this.title = title;
         this.url = url;
+    }
+
+    public static SearchItem fromResult(SearchResultModel.Results result) {
+        SearchItem searchItem = new SearchItem(result.getTitle(), result.getLink());
+        boolean isSerial = result.getType() != null && result.getType().contains("serial");
+        searchItem.setIsSerial(isSerial);
+
+        if (isSerial) {
+            List<EpisodeItem> episodesList = new ArrayList<>();
+            Map<Integer, SearchResultModel.Results.Season> seasonsMap = result.getSeasons();
+            if (seasonsMap != null) {
+                List> sortedSeasons =
+                        new ArrayList<>(seasonsMap.entrySet());
+                Collections.sort(sortedSeasons, (a, b) -> Integer.compare(a.getKey(), b.getKey()));
+
+                for (Map.Entry<Integer, SearchResultModel.Results.Season> seasonEntry :
+                        sortedSeasons) {
+                    SearchResultModel.Results.Season seasonModel = seasonEntry.getValue();
+                    if (seasonModel == null || seasonModel.getEpisodes() == null) continue;
+
+                    List> sortedEpisodes =
+                            new ArrayList<>(seasonModel.getEpisodes().entrySet());
+                    Collections.sort(
+                            sortedEpisodes, (a, b) -> Integer.compare(a.getKey(), b.getKey()));
+
+                    for (Map.Entry<Integer, String> episodeEntry : sortedEpisodes) {
+                        EpisodeItem episodeItem =
+                                new EpisodeItem(seasonEntry.getKey(), seasonModel.getTitle());
+                        episodeItem.setEpisode(episodeEntry.getKey());
+                        episodeItem.setEpisodeUrl(episodeEntry.getValue());
+                        episodesList.add(episodeItem);
+                    }
+                }
+            }
+            searchItem.setEpisodes(episodesList);
+        }
+        return searchItem;
     }
 
     public boolean getIsSerial() {

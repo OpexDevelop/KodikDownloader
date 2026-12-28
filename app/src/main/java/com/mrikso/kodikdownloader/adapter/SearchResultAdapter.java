@@ -1,5 +1,6 @@
 package com.mrikso.kodikdownloader.adapter;
 
+import android.content.Context;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -10,22 +11,19 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.mrikso.kodikdownloader.R;
 import com.mrikso.kodikdownloader.databinding.ListSearchItemBinding;
-import com.mrikso.kodikdownloader.model.EpisodeItem;
-import com.mrikso.kodikdownloader.model.SearchItem;
+import com.mrikso.kodikdownloader.model.GroupedSearchItem;
 import com.mrikso.kodikdownloader.model.SearchResultModel;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class SearchResultAdapter
         extends RecyclerView.Adapter<SearchResultAdapter.SearchResultViewHolder> {
-    private List<SearchResultModel.Results> results = new ArrayList<>();
+    private List<GroupedSearchItem> results = new ArrayList<>();
     private SearchItemClickListener listener;
 
-    public void setResults(List<SearchResultModel.Results> results) {
-        this.results = results;
+    public void setResults(List<GroupedSearchItem> results) {
+        this.results = results != null ? results : new ArrayList<>();
         notifyDataSetChanged();
     }
 
@@ -40,8 +38,7 @@ public class SearchResultAdapter
 
     @Override
     public void onBindViewHolder(@NonNull SearchResultViewHolder holder, int position) {
-        SearchResultModel.Results postModel = results.get(position);
-        holder.bind(postModel);
+        holder.bind(results.get(position));
     }
 
     @Override
@@ -50,76 +47,76 @@ public class SearchResultAdapter
     }
 
     protected class SearchResultViewHolder extends RecyclerView.ViewHolder {
-        private ListSearchItemBinding searchItemBinding;
+        private final ListSearchItemBinding searchItemBinding;
 
         public SearchResultViewHolder(@NonNull ListSearchItemBinding searchItemBinding) {
             super(searchItemBinding.getRoot());
             this.searchItemBinding = searchItemBinding;
         }
 
-        public void bind(SearchResultModel.Results result) {
+        public void bind(GroupedSearchItem group) {
+            Context context = searchItemBinding.getRoot().getContext();
+            SearchResultModel.Results primary = group.getPrimaryResult();
 
-            String status = result.getTranslation().getTitle();
-            String title = result.getTitle();
-
-            SearchItem searchItem = new SearchItem(title, result.getLink());
+            String title = primary.getTitle();
             String subtitleFormatted =
-                    String.format("%d / %s", result.getYear(), result.getTitleOrig());
-            if (result.getType().contains("serial") ) {
+                    TextUtils.isEmpty(primary.getTitleOrig())
+                            ? String.valueOf(primary.getYear())
+                            : String.format("%d / %s", primary.getYear(), primary.getTitleOrig());
+
+            int translationsCount = group.getVariants().size();
+            String translationSummary;
+            if (translationsCount == 1) {
+                translationSummary =
+                        primary.getTranslation() != null
+                                        && !TextUtils.isEmpty(primary.getTranslation().getTitle())
+                                ? primary.getTranslation().getTitle()
+                                : context.getString(R.string.unknown_translation);
+            } else {
+                translationSummary =
+                        context.getResources()
+                                .getQuantityString(
+                                        R.plurals.translation_count,
+                                        translationsCount,
+                                        translationsCount);
+            }
+
+            boolean isSerial =
+                    primary.getType() != null && primary.getType().contains("serial");
+            if (isSerial) {
                 String episode =
-                        searchItemBinding
-                                .getRoot()
-                                .getContext()
-                                .getResources()
+                        context.getResources()
                                 .getQuantityString(
                                         R.plurals.episode_hint,
-                                        result.getEpisodesCount(),
-                                        result.getEpisodesCount());
-
-                String season =
-                        searchItemBinding
-                                .getRoot()
-                                .getContext()
-                                .getString(R.string.season_hint, result.getLastSeason());
-                String statusExt = String.format("%s (%s) – %s", episode, season, status);
-                searchItem.setIsSerial(true);
-				
-				Map<Integer, SearchResultModel.Results.Season> seasonsMap = result.getSeasons();
-				List<EpisodeItem> episodesMap = new ArrayList<>();
-				
-				for (Map.Entry<Integer, SearchResultModel.Results.Season> seasons : seasonsMap.entrySet()){
-                    SearchResultModel.Results.Season seasonModel = seasons.getValue();
-                    for (Map.Entry<Integer, String> episodeEntry : seasonModel.getEpisodes().entrySet()) {
-                        EpisodeItem episodeItem = new EpisodeItem(seasons.getKey(), seasonModel.getTitle());
-                        episodeItem.setEpisode(episodeEntry.getKey());
-                        episodeItem.setEpisodeUrl(episodeEntry.getValue());
-                        episodesMap.add(episodeItem);
-                    }
-				}
-				
-                searchItem.setEpisodes(episodesMap);
-				searchItemBinding.download.setVisibility(View.VISIBLE);
+                                        primary.getEpisodesCount(),
+                                        primary.getEpisodesCount());
+                String season = context.getString(R.string.season_hint, primary.getLastSeason());
+                String statusExt =
+                        String.format("%s (%s) – %s", episode, season, translationSummary);
                 searchItemBinding.titleStatus.setText(statusExt);
+                searchItemBinding.download.setVisibility(View.VISIBLE);
             } else {
-                searchItemBinding.titleStatus.setText(status);
-				searchItemBinding.download.setVisibility(View.GONE);
+                searchItemBinding.titleStatus.setText(translationSummary);
+                searchItemBinding.download.setVisibility(View.GONE);
             }
 
             searchItemBinding.titleName.setText(title);
             searchItemBinding.titleNameOrig.setText(subtitleFormatted);
-            if (TextUtils.isEmpty(result.getOtherTitle())) {
+
+            if (TextUtils.isEmpty(primary.getOtherTitle())) {
                 searchItemBinding.titleNameOther.setVisibility(View.GONE);
             } else {
-                searchItemBinding.titleNameOther.setText(result.getOtherTitle());
+                searchItemBinding.titleNameOther.setVisibility(View.VISIBLE);
+                searchItemBinding.titleNameOther.setText(primary.getOtherTitle());
             }
+
             if (listener != null) {
                 searchItemBinding
                         .getRoot()
-                        .setOnClickListener(v -> listener.onSearchItemClicked(searchItem));
-				
-				searchItemBinding
+                        .setOnClickListener(v -> listener.onTitleClicked(group));
+                searchItemBinding
                         .download
-                        .setOnClickListener(v -> listener.onBatchDownloadItemClicked(searchItem));
+                        .setOnClickListener(v -> listener.onTitleBatchDownloadClicked(group));
             }
         }
     }

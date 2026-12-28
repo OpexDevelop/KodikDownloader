@@ -1,8 +1,8 @@
 package com.mrikso.kodikdownloader.adapter;
 
-import com.mrikso.kodikdownloader.model.SearchItem;
+import com.mrikso.kodikdownloader.model.GroupedSearchItem;
 
 public interface SearchItemClickListener {
-    void onSearchItemClicked (SearchItem searchItem);
-	void onBatchDownloadItemClicked(SearchItem searchItem);
+    void onTitleClicked(GroupedSearchItem item);
+    void onTitleBatchDownloadClicked(GroupedSearchItem item);
 }

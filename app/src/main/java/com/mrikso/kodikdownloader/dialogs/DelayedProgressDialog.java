@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.widget.ProgressBar;
 
@@ -15,7 +16,6 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-
 import com.mrikso.kodikdownloader.R;
 
 public class DelayedProgressDialog extends DialogFragment {
@@ -29,10 +29,9 @@ public class DelayedProgressDialog extends DialogFragment {
     private long mStopMillisecond;
 
     private FragmentManager fragmentManager;
-    public static  String tag = "DelayedProgressDialog";
+    public static String tag = "DelayedProgressDialog";
     private Handler showHandler;
 
-    // default constructor. Needed so rotation doesn't crash
     public DelayedProgressDialog() {
         super();
     }
@@ -43,9 +42,9 @@ public class DelayedProgressDialog extends DialogFragment {
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext());
         LayoutInflater inflater = requireActivity().getLayoutInflater();
-		builder.setCancelable(false);        builder.setView(inflater.inflate(R.layout.dialog_progress, null));
+        builder.setCancelable(false);
+        builder.setView(inflater.inflate(R.layout.dialog_progress, null));
         return builder.create();
-		
     }
 
     @Override
@@ -62,27 +61,26 @@ public class DelayedProgressDialog extends DialogFragment {
 
     @Override
     public void show(FragmentManager fm, String tag) {
-        if (isAdded())
-            return;
+        if (isAdded()) return;
 
         this.fragmentManager = fm;
-        this.tag = tag;
+        DelayedProgressDialog.tag = tag;
         mStartMillisecond = System.currentTimeMillis();
         startedShowing = false;
         mStopMillisecond = Long.MAX_VALUE;
 
-        showHandler = new Handler();
-        showHandler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                // only show if not already cancelled
-                if (mStopMillisecond > System.currentTimeMillis())
-                    showDialogAfterDelay();
-            }
-        }, DELAY_MILLISECOND);
+        showHandler = new Handler(Looper.getMainLooper());
+        showHandler.postDelayed(
+                () -> {
+                    if (mStopMillisecond > System.currentTimeMillis()) {
+                        showDialogAfterDelay();
+                    }
+                },
+                DELAY_MILLISECOND);
     }
 
     private void showDialogAfterDelay() {
+        if (fragmentManager == null || fragmentManager.isDestroyed()) return;
         startedShowing = true;
 
         DialogFragment dialogFragment = (DialogFragment) fragmentManager.findFragmentByTag(tag);
@@ -96,8 +94,7 @@ public class DelayedProgressDialog extends DialogFragment {
     }
 
     public void cancel() {
-        if(showHandler == null)
-            return;
+        if (showHandler == null) return;
 
         mStopMillisecond = System.currentTimeMillis();
         showHandler.removeCallbacksAndMessages(null);
@@ -108,36 +105,30 @@ public class DelayedProgressDialog extends DialogFragment {
             } else {
                 cancelWhenNotShowing();
             }
-        } else
+        } else {
             dismiss();
+        }
     }
 
     private void cancelWhenShowing() {
-        if (mStopMillisecond < mStartMillisecond + DELAY_MILLISECOND + MINIMUM_SHOW_DURATION_MILLISECOND) {
-            final Handler handler = new Handler();
-            handler.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    dismiss();
-                }
-            }, MINIMUM_SHOW_DURATION_MILLISECOND);
+        if (mStopMillisecond
+                < mStartMillisecond + DELAY_MILLISECOND + MINIMUM_SHOW_DURATION_MILLISECOND) {
+            new Handler(Looper.getMainLooper())
+                    .postDelayed(this::dismiss, MINIMUM_SHOW_DURATION_MILLISECOND);
         } else {
             dismiss();
         }
     }
 
     private void cancelWhenNotShowing() {
-        final Handler handler = new Handler();
-        handler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                dismiss();
-            }
-        }, DELAY_MILLISECOND);
+        new Handler(Looper.getMainLooper()).postDelayed(this::dismiss, DELAY_MILLISECOND);
     }
 
     @Override
     public void dismiss() {
+        if (fragmentManager == null || fragmentManager.isDestroyed() || !isAdded()) {
+            return;
+        }
         FragmentTransaction ft = fragmentManager.beginTransaction();
         ft.remove(this);
         ft.commitAllowingStateLoss();
