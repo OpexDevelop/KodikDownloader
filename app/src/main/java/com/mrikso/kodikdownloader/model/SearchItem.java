@@ -8,6 +8,7 @@ import java.util.Map;
 public class SearchItem {
     private boolean isSerial;
     private String title;
+    private String translationTitle;
     private int season;
     private String url;
     private List<EpisodeItem> episodes;
@@ -19,6 +20,9 @@ public class SearchItem {
 
     public static SearchItem fromResult(SearchResultModel.Results result) {
         SearchItem searchItem = new SearchItem(result.getTitle(), result.getLink());
+        if (result.getTranslation() != null) {
+            searchItem.setTranslationTitle(result.getTranslation().getTitle());
+        }
         boolean isSerial = result.getType() != null && result.getType().contains("serial");
         searchItem.setIsSerial(isSerial);
 
@@ -68,6 +72,14 @@ public class SearchItem {
 
     public void setTitle(String title) {
         this.title = title;
+    }
+
+    public String getTranslationTitle() {
+        return this.translationTitle;
+    }
+
+    public void setTranslationTitle(String translationTitle) {
+        this.translationTitle = translationTitle;
     }
 
     public List<EpisodeItem> getEpisodes() {

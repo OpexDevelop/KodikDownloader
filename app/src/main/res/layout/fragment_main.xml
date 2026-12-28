@@ -1,91 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.coordinatorlayout.widget.CoordinatorLayout
-	xmlns:android="http://schemas.android.com/apk/res/android"
-	xmlns:app="http://schemas.android.com/apk/res-auto"
-	android:layout_height="match_parent"
-	android:layout_width="match_parent"
-	android:fitsSystemWindows="true"
-	android:id="@+id/coordinator">
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/coordinator"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
 
-	<com.google.android.material.appbar.AppBarLayout
-		android:layout_height="wrap_content"
-		android:layout_width="match_parent"
-		app:liftOnScroll="true"
-		android:fitsSystemWindows="true"
-		android:id="@+id/appbarlayout">
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/appbarlayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fitsSystemWindows="true"
+        app:liftOnScroll="true"
+        app:liftOnScrollTargetViewId="@id/recyclerView">
 
-		<com.google.android.material.appbar.MaterialToolbar
-			android:layout_height="wrap_content"
-			android:layout_width="match_parent"
-			app:title="@string/app_name"
-			app:menu="@menu/menu_options"
-			style="@style/Widget.Material3.Toolbar"
-			android:id="@+id/toolbar" />
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
+            style="@style/Widget.Material3.Toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:menu="@menu/menu_options"
+            app:title="@string/app_name" />
 
-	</com.google.android.material.appbar.AppBarLayout>
+    </com.google.android.material.appbar.AppBarLayout>
 
-	<androidx.core.widget.NestedScrollView
-		android:layout_height="match_parent"
-		android:layout_width="match_parent"
-		app:layout_behavior="@string/appbar_scrolling_view_behavior">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-		<LinearLayout
-			android:layout_height="match_parent"
-			android:layout_width="match_parent"
-			android:orientation="vertical">
+        <RelativeLayout
+            android:id="@+id/root"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="8dp">
 
-			<RelativeLayout
-				android:layout_height="wrap_content"
-				android:layout_width="match_parent"
-				android:layout_marginTop="16dp"
-				android:layout_marginEnd="8dp"
-				android:id="@+id/root">
+            <EditText
+                android:id="@+id/editTextUrl"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_alignParentTop="true"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_toStartOf="@+id/spinnerMethods"
+                android:background="@null"
+                android:imeOptions="actionSearch"
+                android:minHeight="48dp"
+                android:paddingHorizontal="8dp"
+                android:singleLine="true" />
 
-				<EditText
-					android:layout_height="wrap_content"
-					android:layout_width="match_parent"
-					android:layout_marginEnd="8dp"
-					android:background="@null"
-					android:singleLine="true"
-					android:imeOptions="actionSearch"
-					android:layout_toLeftOf="@+id/spinnerMethods"
-					android:layout_marginLeft="8dp"
-					android:layout_marginRight="8dp"
-					android:layout_marginStart="8dp"
-					android:layout_alignParentTop="true"
-					android:id="@+id/editTextUrl" />
+            <Spinner
+                android:id="@+id/spinnerMethods"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentTop="true"
+                android:layout_alignParentEnd="true"
+                android:entries="@array/methods_array"
+                android:minHeight="48dp"
+                android:theme="@style/AppTheme.TextAppearanceNormalSpinner" />
 
-				<Spinner
-					android:layout_height="wrap_content"
-					android:layout_width="wrap_content"
-					android:entries="@array/methods_array"
-					android:layout_alignParentRight="true"
-					android:layout_alignParentTop="true"
-					android:theme="@style/AppTheme.TextAppearanceNormalSpinner"
-					android:id="@+id/spinnerMethods">
+        </RelativeLayout>
 
-				</Spinner>
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recyclerView"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never" />
 
-			</RelativeLayout>
+    </LinearLayout>
 
-			<androidx.recyclerview.widget.RecyclerView
-				android:layout_height="match_parent"
-				android:layout_width="match_parent"
-				android:id="@+id/recyclerView"
-				android:overScrollMode="never" />
-
-		</LinearLayout>
-
-	</androidx.core.widget.NestedScrollView>
-
-	<com.google.android.material.floatingactionbutton.FloatingActionButton
-		android:layout_height="wrap_content"
-		android:layout_width="wrap_content"
-		android:layout_margin="@dimen/fab_margin"
-		app:srcCompat="@drawable/ic_search_black_24"
-		    app:layout_behavior="com.google.android.material.behavior.HideBottomViewOnScrollBehavior"
-        
-		android:layout_gravity="bottom|right"
-		android:id="@+id/buttonSend" />
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/buttonSend"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="@dimen/fab_margin"
+        app:layout_behavior="com.google.android.material.behavior.HideBottomViewOnScrollBehavior"
+        app:srcCompat="@drawable/ic_search_black_24" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -31,9 +31,8 @@ public class SearchResultAdapter
     @Override
     public SearchResultViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-        ListSearchItemBinding searchItemBinding =
-                ListSearchItemBinding.inflate(inflater, parent, false);
-        return new SearchResultViewHolder(searchItemBinding);
+        ListSearchItemBinding binding = ListSearchItemBinding.inflate(inflater, parent, false);
+        return new SearchResultViewHolder(binding);
     }
 
     @Override
@@ -47,15 +46,15 @@ public class SearchResultAdapter
     }
 
     protected class SearchResultViewHolder extends RecyclerView.ViewHolder {
-        private final ListSearchItemBinding searchItemBinding;
+        private final ListSearchItemBinding binding;
 
-        public SearchResultViewHolder(@NonNull ListSearchItemBinding searchItemBinding) {
-            super(searchItemBinding.getRoot());
-            this.searchItemBinding = searchItemBinding;
+        public SearchResultViewHolder(@NonNull ListSearchItemBinding binding) {
+            super(binding.getRoot());
+            this.binding = binding;
         }
 
         public void bind(GroupedSearchItem group) {
-            Context context = searchItemBinding.getRoot().getContext();
+            Context context = binding.getRoot().getContext();
             SearchResultModel.Results primary = group.getPrimaryResult();
 
             String title = primary.getTitle();
@@ -91,32 +90,24 @@ public class SearchResultAdapter
                                         primary.getEpisodesCount(),
                                         primary.getEpisodesCount());
                 String season = context.getString(R.string.season_hint, primary.getLastSeason());
-                String statusExt =
-                        String.format("%s (%s) – %s", episode, season, translationSummary);
-                searchItemBinding.titleStatus.setText(statusExt);
-                searchItemBinding.download.setVisibility(View.VISIBLE);
+                binding.titleStatus.setText(
+                        String.format("%s (%s) – %s", episode, season, translationSummary));
             } else {
-                searchItemBinding.titleStatus.setText(translationSummary);
-                searchItemBinding.download.setVisibility(View.GONE);
+                binding.titleStatus.setText(translationSummary);
             }
 
-            searchItemBinding.titleName.setText(title);
-            searchItemBinding.titleNameOrig.setText(subtitleFormatted);
+            binding.titleName.setText(title);
+            binding.titleNameOrig.setText(subtitleFormatted);
 
             if (TextUtils.isEmpty(primary.getOtherTitle())) {
-                searchItemBinding.titleNameOther.setVisibility(View.GONE);
+                binding.titleNameOther.setVisibility(View.GONE);
             } else {
-                searchItemBinding.titleNameOther.setVisibility(View.VISIBLE);
-                searchItemBinding.titleNameOther.setText(primary.getOtherTitle());
+                binding.titleNameOther.setVisibility(View.VISIBLE);
+                binding.titleNameOther.setText(primary.getOtherTitle());
             }
 
             if (listener != null) {
-                searchItemBinding
-                        .getRoot()
-                        .setOnClickListener(v -> listener.onTitleClicked(group));
-                searchItemBinding
-                        .download
-                        .setOnClickListener(v -> listener.onTitleBatchDownloadClicked(group));
+                binding.getRoot().setOnClickListener(v -> listener.onTitleClicked(group));
             }
         }
     }

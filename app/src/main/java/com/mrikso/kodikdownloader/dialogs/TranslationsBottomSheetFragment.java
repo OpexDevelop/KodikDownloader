@@ -11,43 +11,43 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
-import com.mrikso.kodikdownloader.R;
 import com.mrikso.kodikdownloader.adapter.TranslationsAdapter;
 import com.mrikso.kodikdownloader.databinding.FragmentTranslationsBinding;
 import com.mrikso.kodikdownloader.model.GroupedSearchItem;
 import com.mrikso.kodikdownloader.model.SearchResultModel;
+import com.mrikso.kodikdownloader.utils.FavoriteTranslationsPrefs;
 import com.mrikso.kodikdownloader.viewmodel.MainFragmentViewModel;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class TranslationsBottomSheetFragment extends BottomSheetDialogFragment
         implements TranslationsAdapter.OnTranslationItemListener {
 
     private static final String KEY_GROUP_KEY = "KEY_GROUP_KEY";
     private static final String KEY_TITLE = "KEY_TITLE";
-    private static final String KEY_BATCH_MODE = "KEY_BATCH_MODE";
-    public static final String TAG = "TranslationsBottomSheetFragment";
 
-    private OnTranslationClickListener listener;
+    public static final String TAG = "TranslationsBottomSheetFragment";
+    public static final String REQUEST_KEY = "translations_request";
+    public static final String RESULT_GROUP_KEY = "result_group_key";
+    public static final String RESULT_VARIANT_ID = "result_variant_id";
+    public static final String RESULT_VARIANT_LINK = "result_variant_link";
+
     private FragmentTranslationsBinding binding;
     private TranslationsAdapter adapter;
-    private boolean batchMode;
+    private FavoriteTranslationsPrefs favoritePrefs;
+    private GroupedSearchItem group;
+    private String groupKey;
+    private String title;
 
-    public interface OnTranslationClickListener {
-        void onTranslationSelected(SearchResultModel.Results result, boolean batchMode);
-    }
-
-    public static TranslationsBottomSheetFragment newInstance(
-            String groupKey, String title, boolean batchMode) {
+    public static TranslationsBottomSheetFragment newInstance(String groupKey, String title) {
         Bundle args = new Bundle();
         args.putString(KEY_GROUP_KEY, groupKey);
         args.putString(KEY_TITLE, title);
-        args.putBoolean(KEY_BATCH_MODE, batchMode);
         TranslationsBottomSheetFragment fragment = new TranslationsBottomSheetFragment();
         fragment.setArguments(args);
         return fragment;
-    }
-
-    public void setOnTranslationClickListener(OnTranslationClickListener listener) {
-        this.listener = listener;
     }
 
     @Nullable
@@ -70,45 +70,96 @@ public class TranslationsBottomSheetFragment extends BottomSheetDialogFragment
             return;
         }
 
-        String groupKey = args.getString(KEY_GROUP_KEY);
-        String title = args.getString(KEY_TITLE, "");
-        batchMode = args.getBoolean(KEY_BATCH_MODE, false);
+        groupKey = args.getString(KEY_GROUP_KEY);
+        title = args.getString(KEY_TITLE, "");
 
         MainFragmentViewModel viewModel =
                 new ViewModelProvider(requireActivity()).get(MainFragmentViewModel.class);
-        GroupedSearchItem group = viewModel.getGroupedItem(groupKey);
+        group = viewModel.getGroupedItem(groupKey);
         if (group == null) {
             dismiss();
             return;
         }
 
-        binding.title.setText(
-                batchMode ? R.string.select_translation_batch : R.string.select_translation);
+        favoritePrefs = new FavoriteTranslationsPrefs(requireContext());
         binding.subtitle.setText(title);
 
         adapter = new TranslationsAdapter();
+        adapter.setFavoritePrefs(favoritePrefs);
         adapter.setListener(this);
         binding.recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.recyclerView.setAdapter(adapter);
-        adapter.setItems(group.getVariants(), title);
+
+        binding.chipVoiceOnly.setOnCheckedChangeListener((b, checked) -> applyFilters());
+        binding.chipNoCamrip.setOnCheckedChangeListener((b, checked) -> applyFilters());
+        binding.chipFavoritesOnly.setOnCheckedChangeListener((b, checked) -> applyFilters());
+
+        applyFilters();
+    }
+
+    private void applyFilters() {
+        if (binding == null || group == null) return;
+
+        boolean voiceOnly = binding.chipVoiceOnly.isChecked();
+        boolean noCamrip = binding.chipNoCamrip.isChecked();
+        boolean favOnly = binding.chipFavoritesOnly.isChecked();
+
+        List<SearchResultModel.Results> filtered = new ArrayList<>();
+        for (SearchResultModel.Results item : group.getVariants()) {
+            SearchResultModel.Results.Translation tr = item.getTranslation();
+            if (voiceOnly && tr != null && "subtitles".equalsIgnoreCase(tr.getType())) {
+                continue;
+            }
+            if (noCamrip && item.isCamrip()) {
+                continue;
+            }
+            if (favOnly && !favoritePrefs.isFavorite(tr)) {
+                continue;
+            }
+            filtered.add(item);
+        }
+
+        Collections.sort(
+                filtered,
+                (a, b) -> {
+                    boolean favA = favoritePrefs.isFavorite(a.getTranslation());
+                    boolean favB = favoritePrefs.isFavorite(b.getTranslation());
+                    if (favA != favB) return favA ? -1 : 1;
+
+                    int seasonCmp = Integer.compare(b.getLastSeason(), a.getLastSeason());
+                    if (seasonCmp != 0) return seasonCmp;
+                    int epCmp = Integer.compare(b.getEpisodesCount(), a.getEpisodesCount());
+                    if (epCmp != 0) return epCmp;
+                    String ta =
+                            a.getTranslation() != null && a.getTranslation().getTitle() != null
+                                    ? a.getTranslation().getTitle()
+                                    : "";
+                    String tb =
+                            b.getTranslation() != null && b.getTranslation().getTitle() != null
+                                    ? b.getTranslation().getTitle()
+                                    : "";
+                    return ta.compareToIgnoreCase(tb);
+                });
+
+        adapter.setItems(filtered, title);
+        binding.emptyView.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
+        binding.recyclerView.setVisibility(filtered.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     @Override
     public void onTranslationSelected(SearchResultModel.Results result) {
-        OnTranslationClickListener currentListener = this.listener;
+        Bundle out = new Bundle();
+        out.putString(RESULT_GROUP_KEY, groupKey);
+        out.putString(RESULT_VARIANT_ID, result.getId());
+        out.putString(RESULT_VARIANT_LINK, result.getLink());
+        getParentFragmentManager().setFragmentResult(REQUEST_KEY, out);
         dismiss();
-        if (currentListener != null) {
-            currentListener.onTranslationSelected(result, batchMode);
-        }
     }
 
     @Override
-    public void onTranslationBatchDownload(SearchResultModel.Results result) {
-        OnTranslationClickListener currentListener = this.listener;
-        dismiss();
-        if (currentListener != null) {
-            currentListener.onTranslationSelected(result, true);
-        }
+    public void onFavoriteToggled(SearchResultModel.Results result) {
+        favoritePrefs.toggle(result.getTranslation());
+        applyFilters();
     }
 
     @Override
@@ -116,6 +167,5 @@ public class TranslationsBottomSheetFragment extends BottomSheetDialogFragment
         super.onDestroyView();
         binding = null;
         adapter = null;
-        listener = null;
     }
 }

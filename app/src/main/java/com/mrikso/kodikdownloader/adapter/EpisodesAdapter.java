@@ -2,27 +2,121 @@ package com.mrikso.kodikdownloader.adapter;
 
 import android.text.TextUtils;
 import android.view.LayoutInflater;
-import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.DiffUtil;
-import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.mrikso.kodikdownloader.R;
 import com.mrikso.kodikdownloader.databinding.ListEpisodeItemBinding;
 import com.mrikso.kodikdownloader.model.EpisodeItem;
-import com.mrikso.kodikdownloader.R;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
-public class EpisodesAdapter extends ListAdapter<EpisodeItem, EpisodesAdapter.ViewHolder> {
-    private OnItemClickListener listener;
-    private int checkedPosition = -1;
+public class EpisodesAdapter extends RecyclerView.Adapter<EpisodesAdapter.ViewHolder> {
 
-    public EpisodesAdapter() {
-        super(new EpisodeItemDiffCallback());
+    public interface OnEpisodeListener {
+        void onEpisodeItemSelected(EpisodeItem item);
+        void onSelectionChanged(int totalSelected, boolean allVisibleSelected);
+    }
+
+    private List<EpisodeItem> items = new ArrayList<>();
+    private final Set<String> selectedIds = new LinkedHashSet<>();
+    private OnEpisodeListener listener;
+
+    public void setListener(OnEpisodeListener listener) {
+        this.listener = listener;
+    }
+
+    public void submitItems(List<EpisodeItem> newItems) {
+        this.items = newItems != null ? new ArrayList<>(newItems) : new ArrayList<>();
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    public void setSelectedIds(Collection<String> ids) {
+        selectedIds.clear();
+        if (ids != null) {
+            selectedIds.addAll(ids);
+        }
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    public ArrayList<String> getSelectedIds() {
+        return new ArrayList<>(selectedIds);
+    }
+
+    public ArrayList<EpisodeItem> getSelectedFrom(List<EpisodeItem> allEpisodes) {
+        ArrayList<EpisodeItem> result = new ArrayList<>();
+        if (allEpisodes == null) return result;
+        for (EpisodeItem ep : allEpisodes) {
+            if (selectedIds.contains(ep.getEpisodeId())) {
+                result.add(ep);
+            }
+        }
+        return result;
+    }
+
+    public boolean areAllVisibleSelected() {
+        if (items.isEmpty()) return false;
+        for (EpisodeItem ep : items) {
+            if (!selectedIds.contains(ep.getEpisodeId())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public void selectAllVisible() {
+        for (EpisodeItem ep : items) {
+            selectedIds.add(ep.getEpisodeId());
+        }
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    public void deselectAllVisible() {
+        for (EpisodeItem ep : items) {
+            selectedIds.remove(ep.getEpisodeId());
+        }
+        notifyDataSetChanged();
+        notifySelectionChanged();
+    }
+
+    public int selectRangeVisible(int fromEpisode, int toEpisode) {
+        int min = Math.min(fromEpisode, toEpisode);
+        int max = Math.max(fromEpisode, toEpisode);
+        int matched = 0;
+        for (EpisodeItem ep : items) {
+            if (ep.getEpisode() >= min && ep.getEpisode() <= max) {
+                selectedIds.add(ep.getEpisodeId());
+                matched++;
+            }
+        }
+        notifyDataSetChanged();
+        notifySelectionChanged();
+        return matched;
+    }
+
+    private void toggleEpisode(EpisodeItem episode) {
+        String id = episode.getEpisodeId();
+        if (selectedIds.contains(id)) {
+            selectedIds.remove(id);
+        } else {
+            selectedIds.add(id);
+        }
+        notifySelectionChanged();
+    }
+
+    private void notifySelectionChanged() {
+        if (listener != null) {
+            listener.onSelectionChanged(selectedIds.size(), areAllVisibleSelected());
+        }
     }
 
     @NonNull
@@ -35,8 +129,12 @@ public class EpisodesAdapter extends ListAdapter<EpisodeItem, EpisodesAdapter.Vi
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        EpisodeItem episode = getItem(position);
-        holder.bind(episode, position);
+        holder.bind(items.get(position));
+    }
+
+    @Override
+    public int getItemCount() {
+        return items.size();
     }
 
     protected class ViewHolder extends RecyclerView.ViewHolder {
@@ -47,74 +145,43 @@ public class EpisodesAdapter extends ListAdapter<EpisodeItem, EpisodesAdapter.Vi
             this.binding = binding;
         }
 
-        public void bind(EpisodeItem episode, int position) {
-
+        public void bind(EpisodeItem episode) {
             String title =
                     binding.getRoot()
                             .getContext()
                             .getString(R.string.episode_hint, episode.getEpisode());
-
-            if(!TextUtils.isEmpty(episode.getTitle())){
+            if (!TextUtils.isEmpty(episode.getTitle())) {
                 title = String.format("%s %s", episode.getTitle(), title);
             }
             binding.name.setText(title);
+            binding.checkbox.setChecked(selectedIds.contains(episode.getEpisodeId()));
 
-            binding.checkedView.setVisibility(episode.isChecked() ? View.VISIBLE : View.GONE);
+            binding.checkbox.setOnClickListener(
+                    v -> {
+                        toggleEpisode(episode);
+                        binding.checkbox.setChecked(selectedIds.contains(episode.getEpisodeId()));
+                    });
 
-            if (listener != null) {
-                binding.getRoot()
-                        .setOnClickListener(
-                                v -> {
-                                    if (getSelected().size() > 0) {
-                                        onCheckItem(episode, position);
-                                    } else {
-                                        listener.onMultiselectModeEnable(false);
-                                        listener.onEpisodeItemSelected(episode);
-                                    }
-                                });
+            binding.getRoot()
+                    .setOnClickListener(
+                            v -> {
+                                if (!selectedIds.isEmpty()) {
+                                    toggleEpisode(episode);
+                                    binding.checkbox.setChecked(
+                                            selectedIds.contains(episode.getEpisodeId()));
+                                } else if (listener != null) {
+                                    listener.onEpisodeItemSelected(episode);
+                                }
+                            });
 
-                binding.getRoot()
-                        .setOnLongClickListener(
-                                v -> {
-                                    onCheckItem(episode, position);
-                                    return true;
-                                });
-            }
+            binding.getRoot()
+                    .setOnLongClickListener(
+                            v -> {
+                                toggleEpisode(episode);
+                                binding.checkbox.setChecked(
+                                        selectedIds.contains(episode.getEpisodeId()));
+                                return true;
+                            });
         }
-
-        void onCheckItem(EpisodeItem episode, int position) {
-            checkedPosition = position;
-            episode.setChecked(!episode.isChecked());
-            binding.checkedView.setVisibility(episode.isChecked() ? View.VISIBLE : View.GONE);
-            if (checkedPosition != getAdapterPosition()) {
-                notifyItemChanged(checkedPosition);
-                checkedPosition = getAdapterPosition();
-            }
-            if (getSelected().isEmpty()) {
-                listener.onMultiselectModeEnable(false);
-            } else {
-                listener.onMultiselectModeEnable(true);
-            }
-        }
-    }
-
-    public List<EpisodeItem> getSelected() {
-        ArrayList<EpisodeItem> selected = new ArrayList<>();
-        for (int i = 0; i < getItemCount(); i++) {
-            if (getItem(i).isChecked()) {
-                selected.add(getItem(i));
-            }
-        }
-        return selected;
-    }
-
-    public void setOnItemClickListener(OnItemClickListener listener) {
-        this.listener = listener;
-    }
-
-    public interface OnItemClickListener {
-        void onEpisodeItemSelected(EpisodeItem item);
-
-        void onMultiselectModeEnable(boolean enabled);
     }
 }

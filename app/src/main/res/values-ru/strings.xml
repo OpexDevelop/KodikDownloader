@@ -1,9 +1,10 @@
 <resources>
     <string name="app_name">KodikDownloader</string>
     <string name="put_id_hint">Введите %s ID</string>
-    <string name="put_name_hint">Название тайтла</string>
+    <string name="put_name_hint">Название или ссылка</string>
     <string name="search_reqest">Поиск</string>
     <string name="season_hint">сезон %d</string>
+    <string name="all_seasons">Все сезоны</string>
     <string name="episodes">Серии</string>
     <string name="episode_hint">Серия %d</string>
     <string name="quality_choser_title">Выберите качество видео</string>
@@ -17,15 +18,36 @@
     <string name="menu_downloder_adm">ADM</string>
     <string name="menu_downloder_idm">IDM</string>
     <string name="menu_downloder_browser">Браузер</string>
-    <string name="batch_download_avaliable_only_on_idm">Пакетное скачивание доступно только в IDM</string>
+    <string name="menu_downloder_copy">Копировать ссылку</string>
+    <string name="menu_downloder_share">Поделиться</string>
+    <string name="link_copied">Ссылка скопирована</string>
+    <string name="share_link_title">Поделиться ссылкой</string>
+    <string name="batch_download_unsupported_mode">Пакетная отправка доступна в режимах IDM, Копировать и Поделиться</string>
+    <string name="batch_progress_title">Загрузка ссылок</string>
+    <string name="batch_progress_text">Обработано: %1$d / %2$d</string>
+    <string name="batch_cancelled">Отменено</string>
+    <string name="batch_no_links">Не удалось получить ссылки на видео</string>
+    <string name="batch_result_fallback_skipped">Другое качество: %1$d, недоступно: %2$d</string>
     <string name="download_selected">Скачать выбранное</string>
+    <string name="download_selected_count">Скачать выбранные (%d)</string>
+    <string name="select_all">Выбрать все</string>
+    <string name="select_range">Диапазон</string>
+    <string name="range_dialog_title">Выбор диапазона серий</string>
+    <string name="range_from">От</string>
+    <string name="range_to">До</string>
+    <string name="range_selected_count">Отмечено в диапазоне: %d</string>
+    <string name="range_invalid">Введите корректные номера серий</string>
     <string name="found_grouped_hint">Найдено тайтлов: %1$d (озвучек: %2$d)</string>
     <string name="found_grouped_partial_hint">Найдено тайтлов: %1$d (озвучек: %2$d+, достигнут лимит)</string>
     <string name="select_translation">Выберите озвучку</string>
-    <string name="select_translation_batch">Пакетное скачивание: выберите озвучку</string>
     <string name="translation_type_voice">Озвучка</string>
     <string name="translation_type_subtitles">Субтитры</string>
     <string name="unknown_translation">Неизвестная</string>
+    <string name="filter_voice_only">Только озвучка</string>
+    <string name="filter_no_camrip">Без CamRip</string>
+    <string name="filter_favorites_only">Избранные</string>
+    <string name="no_matching_translations">Нет озвучек по выбранным фильтрам</string>
+    <string name="favorite_toggle">Добавить или убрать из избранного</string>
 
     <string-array name="methods_array">
         <item>Название</item>
@@ -46,5 +68,12 @@
         <item quantity="few">%d озвучки</item>
         <item quantity="many">%d озвучек</item>
         <item quantity="other">%d озвучки</item>
+    </plurals>
+
+    <plurals name="links_copied">
+        <item quantity="one">Скопирована %d ссылка</item>
+        <item quantity="few">Скопировано %d ссылки</item>
+        <item quantity="many">Скопировано %d ссылок</item>
+        <item quantity="other">Скопировано %d ссылки</item>
     </plurals>
 </resources>

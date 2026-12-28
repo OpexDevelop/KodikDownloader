@@ -23,13 +23,14 @@ public class DelayedProgressDialog extends DialogFragment {
     private static final int MINIMUM_SHOW_DURATION_MILLISECOND = 300;
     private static final int PROGRESS_CONTENT_SIZE_DP = 80;
 
+    public static final String TAG = "DelayedProgressDialog";
+
     private ProgressBar mProgressBar;
     private boolean startedShowing;
     private long mStartMillisecond;
     private long mStopMillisecond;
-
     private FragmentManager fragmentManager;
-    public static String tag = "DelayedProgressDialog";
+    private String currentTag = TAG;
     private Handler showHandler;
 
     public DelayedProgressDialog() {
@@ -50,8 +51,8 @@ public class DelayedProgressDialog extends DialogFragment {
     @Override
     public void onStart() {
         super.onStart();
+        if (getDialog() == null) return;
         mProgressBar = getDialog().findViewById(R.id.progress);
-
         if (getDialog().getWindow() != null) {
             int px = (int) (PROGRESS_CONTENT_SIZE_DP * getResources().getDisplayMetrics().density);
             getDialog().getWindow().setLayout(px, px);
@@ -60,15 +61,18 @@ public class DelayedProgressDialog extends DialogFragment {
     }
 
     @Override
-    public void show(FragmentManager fm, String tag) {
-        if (isAdded()) return;
+    public void show(@NonNull FragmentManager fm, String tag) {
+        if (isAdded() || fm.isDestroyed()) return;
 
         this.fragmentManager = fm;
-        DelayedProgressDialog.tag = tag;
+        this.currentTag = tag != null ? tag : TAG;
         mStartMillisecond = System.currentTimeMillis();
         startedShowing = false;
         mStopMillisecond = Long.MAX_VALUE;
 
+        if (showHandler != null) {
+            showHandler.removeCallbacksAndMessages(null);
+        }
         showHandler = new Handler(Looper.getMainLooper());
         showHandler.postDelayed(
                 () -> {
@@ -83,12 +87,13 @@ public class DelayedProgressDialog extends DialogFragment {
         if (fragmentManager == null || fragmentManager.isDestroyed()) return;
         startedShowing = true;
 
-        DialogFragment dialogFragment = (DialogFragment) fragmentManager.findFragmentByTag(tag);
+        DialogFragment dialogFragment =
+                (DialogFragment) fragmentManager.findFragmentByTag(currentTag);
         if (dialogFragment != null) {
             fragmentManager.beginTransaction().show(dialogFragment).commitAllowingStateLoss();
         } else {
             FragmentTransaction ft = fragmentManager.beginTransaction();
-            ft.add(this, tag);
+            ft.add(this, currentTag);
             ft.commitAllowingStateLoss();
         }
     }

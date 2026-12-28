@@ -22,7 +22,7 @@ public class EpisodeItem implements Parcelable {
     protected EpisodeItem(Parcel in) {
         episode = in.readInt();
         episodeUrl = in.readString();
-        isChecked = in.readByte() != 0; // isChecked == true if byte != 0
+        isChecked = in.readByte() != 0;
         season = in.readInt();
         title = in.readString();
     }
@@ -65,9 +65,14 @@ public class EpisodeItem implements Parcelable {
 
     @Override
     public boolean equals(Object o) {
+        if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         EpisodeItem that = (EpisodeItem) o;
-        return episode == that.episode && isChecked == that.isChecked && season == that.season && title == that.title && Objects.equals(episodeUrl, that.episodeUrl);
+        return episode == that.episode
+                && isChecked == that.isChecked
+                && season == that.season
+                && Objects.equals(title, that.title)
+                && Objects.equals(episodeUrl, that.episodeUrl);
     }
 
     @Override
@@ -84,20 +89,21 @@ public class EpisodeItem implements Parcelable {
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(episode);
         dest.writeString(episodeUrl);
-        dest.writeByte((byte) (isChecked ? 1 : 0)); // isChecked == true ? 1 : 0
+        dest.writeByte((byte) (isChecked ? 1 : 0));
         dest.writeInt(season);
         dest.writeString(title);
     }
 
-    public static final Creator<EpisodeItem> CREATOR = new Creator<>() {
-        @Override
-        public EpisodeItem createFromParcel(Parcel in) {
-            return new EpisodeItem(in);
-        }
+    public static final Creator<EpisodeItem> CREATOR =
+            new Creator<>() {
+                @Override
+                public EpisodeItem createFromParcel(Parcel in) {
+                    return new EpisodeItem(in);
+                }
 
-        @Override
-        public EpisodeItem[] newArray(int size) {
-            return new EpisodeItem[size];
-        }
-    };
+                @Override
+                public EpisodeItem[] newArray(int size) {
+                    return new EpisodeItem[size];
+                }
+            };
 }

@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.mrikso.kodikdownloader.R;
 import com.mrikso.kodikdownloader.databinding.ListTranslationItemBinding;
 import com.mrikso.kodikdownloader.model.SearchResultModel;
+import com.mrikso.kodikdownloader.utils.FavoriteTranslationsPrefs;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,12 +22,17 @@ public class TranslationsAdapter
 
     public interface OnTranslationItemListener {
         void onTranslationSelected(SearchResultModel.Results result);
-        void onTranslationBatchDownload(SearchResultModel.Results result);
+        void onFavoriteToggled(SearchResultModel.Results result);
     }
 
     private List<SearchResultModel.Results> items = new ArrayList<>();
     private String groupTitle = "";
+    private FavoriteTranslationsPrefs favoritePrefs;
     private OnTranslationItemListener listener;
+
+    public void setFavoritePrefs(FavoriteTranslationsPrefs favoritePrefs) {
+        this.favoritePrefs = favoritePrefs;
+    }
 
     public void setItems(List<SearchResultModel.Results> items, String groupTitle) {
         this.items = items != null ? items : new ArrayList<>();
@@ -117,12 +123,13 @@ public class TranslationsAdapter
                 binding.translationInfo.setText(TextUtils.join(" • ", infoParts));
             }
 
-            binding.download.setVisibility(isSerial ? View.VISIBLE : View.GONE);
+            boolean isFav = favoritePrefs != null && favoritePrefs.isFavorite(tr);
+            binding.favoriteIcon.setImageResource(
+                    isFav ? R.drawable.ic_star_filled : R.drawable.ic_star_border);
 
             if (listener != null) {
                 binding.getRoot().setOnClickListener(v -> listener.onTranslationSelected(result));
-                binding.download.setOnClickListener(
-                        v -> listener.onTranslationBatchDownload(result));
+                binding.favoriteBtn.setOnClickListener(v -> listener.onFavoriteToggled(result));
             }
         }
     }

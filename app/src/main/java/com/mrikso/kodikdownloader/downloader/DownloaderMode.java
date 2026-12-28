@@ -3,15 +3,26 @@ package com.mrikso.kodikdownloader.downloader;
 public enum DownloaderMode {
     ADM(0),
     IDM(1),
-    BROWSER(2);
+    BROWSER(2),
+    COPY(3),
+    SHARE(4);
 
-    int mode;
+    private final int mode;
 
-    private DownloaderMode(int mode) {
+    DownloaderMode(int mode) {
         this.mode = mode;
     }
 
     public int getMode() {
         return mode;
+    }
+
+    public static DownloaderMode fromInt(int value) {
+        for (DownloaderMode m : values()) {
+            if (m.mode == value) {
+                return m;
+            }
+        }
+        return BROWSER;
     }
 }

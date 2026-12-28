@@ -1,9 +1,10 @@
 <resources>
     <string name="app_name">KodikDownloader</string>
     <string name="put_id_hint">Введіть ваш %s id</string>
-    <string name="put_name_hint">Назва аніме</string>
+    <string name="put_name_hint">Назва або посилання</string>
     <string name="search_reqest">Пошук</string>
     <string name="season_hint">сезон %d</string>
+    <string name="all_seasons">Усі сезони</string>
     <string name="episodes">Епізодів</string>
     <string name="episode_hint">Епізод %d</string>
     <string name="quality_choser_title">Виберіть якість відео</string>
@@ -17,36 +18,62 @@
     <string name="menu_downloder_adm">ADM</string>
     <string name="menu_downloder_idm">IDM</string>
     <string name="menu_downloder_browser">Браузер</string>
-    <string name="batch_download_avaliable_only_on_idm">Пакетне завантаження доступно лише в IDM</string>
+    <string name="menu_downloder_copy">Копіювати посилання</string>
+    <string name="menu_downloder_share">Поділитися</string>
+    <string name="link_copied">Посилання скопійовано</string>
+    <string name="share_link_title">Поділитися посиланням</string>
+    <string name="batch_download_unsupported_mode">Пакетне надсилання доступне в режимах IDM, Копіювати та Поділитися</string>
+    <string name="batch_progress_title">Завантаження посилань</string>
+    <string name="batch_progress_text">Оброблено: %1$d / %2$d</string>
+    <string name="batch_cancelled">Скасовано</string>
+    <string name="batch_no_links">Не вдалося отримати посилання на відео</string>
+    <string name="batch_result_fallback_skipped">Інша якість: %1$d, недоступно: %2$d</string>
     <string name="download_selected">Завантажити вибране</string>
+    <string name="download_selected_count">Завантажити вибрані (%d)</string>
+    <string name="select_all">Вибрати все</string>
+    <string name="select_range">Діапазон</string>
+    <string name="range_dialog_title">Вибір діапазону епізодів</string>
+    <string name="range_from">Від</string>
+    <string name="range_to">До</string>
+    <string name="range_selected_count">Вибрано в діапазоні: %d</string>
+    <string name="range_invalid">Введіть коректні номери епізодів</string>
     <string name="found_grouped_hint">Знайдено %1$d тайтлів (%2$d озвучок)</string>
     <string name="found_grouped_partial_hint">Знайдено %1$d тайтлів (%2$d+ озвучок, досягнуто ліміт)</string>
     <string name="select_translation">Виберіть озвучку</string>
-    <string name="select_translation_batch">Пакетне завантаження: виберіть озвучку</string>
     <string name="translation_type_voice">Озвучка</string>
     <string name="translation_type_subtitles">Субтитри</string>
     <string name="unknown_translation">Невідома</string>
+    <string name="filter_voice_only">Лише озвучка</string>
+    <string name="filter_no_camrip">Без CamRip</string>
+    <string name="filter_favorites_only">Обрані</string>
+    <string name="no_matching_translations">Немає озвучок за вибраними фільтрами</string>
+    <string name="favorite_toggle">Додати або прибрати з обраного</string>
 
     <string-array name="methods_array">
         <item>Назва</item>
         <item>Shikimori</item>
         <item>Kinopoisk</item>
-        <item>IMdb</item>
+        <item>IMDb</item>
     </string-array>
 
     <plurals name="episode_hint">
         <item quantity="one">%d епізод</item>
-        <item quantity="two">%d епізоди</item>
-        <item quantity="few">%d епізодів</item>
+        <item quantity="few">%d епізоди</item>
         <item quantity="many">%d епізодів</item>
         <item quantity="other">%d епізодів</item>
     </plurals>
 
     <plurals name="translation_count">
         <item quantity="one">%d озвучка</item>
-        <item quantity="two">%d озвучки</item>
         <item quantity="few">%d озвучки</item>
         <item quantity="many">%d озвучок</item>
         <item quantity="other">%d озвучок</item>
+    </plurals>
+
+    <plurals name="links_copied">
+        <item quantity="one">Скопійовано %d посилання</item>
+        <item quantity="few">Скопійовано %d посилання</item>
+        <item quantity="many">Скопійовано %d посилань</item>
+        <item quantity="other">Скопійовано %d посилання</item>
     </plurals>
 </resources>

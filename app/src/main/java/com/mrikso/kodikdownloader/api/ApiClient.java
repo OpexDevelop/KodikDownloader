@@ -14,16 +14,15 @@ public class ApiClient {
     public static ApiClient getInstance() {
         if (instance == null) {
             instance = new ApiClient();
-            return instance;
         }
         return instance;
     }
 
     public ApiClient() {
-
         kodikService =
                 new Retrofit.Builder()
                         .baseUrl("https://kodik-api.com")
+                        .client(getClient())
                         .addConverterFactory(GsonConverterFactory.create())
                         .build()
                         .create(KodikService.class);
@@ -32,14 +31,13 @@ public class ApiClient {
     public KodikService getKodikService() {
         return kodikService;
     }
-    
-    
+
     private OkHttpClient getClient() {
-        OkHttpClient client =
-                new OkHttpClient.Builder()
-                        .followRedirects(true)
-                        .callTimeout(20L, TimeUnit.SECONDS)
-                        .build();
-        return client;
+        return new OkHttpClient.Builder()
+                .followRedirects(true)
+                .connectTimeout(15L, TimeUnit.SECONDS)
+                .readTimeout(20L, TimeUnit.SECONDS)
+                .callTimeout(25L, TimeUnit.SECONDS)
+                .build();
     }
 }

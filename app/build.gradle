@@ -1,43 +1,60 @@
 apply plugin: "com.android.application"
 
+def keystorePath = System.getenv("KEYSTORE_PATH")
+def hasReleaseKeystore = keystorePath != null && !keystorePath.isEmpty() && file(keystorePath).exists()
+
 android {
     compileSdk 35
-	namespace = "com.mrikso.kodikdownloader"
-	
+    namespace = "com.mrikso.kodikdownloader"
+
     defaultConfig {
         applicationId "com.mrikso.kodikdownloader"
         minSdk 21
         targetSdk 35
         versionCode 13
         versionName "2.3"
-		archivesBaseName = "KodikDownloader-$versionName($versionCode)"
+        archivesBaseName = "KodikDownloader-$versionName($versionCode)"
+    }
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            release {
+                storeFile file(keystorePath)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            }
         }
-        
+
         debug {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
-    
+
     compileOptions {
-		sourceCompatibility JavaVersion.VERSION_17
-		targetCompatibility JavaVersion.VERSION_17
-	}
-	
-	buildFeatures {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
         viewBinding true
         buildConfig true
     }
+
     lint {
         abortOnError false
     }
-
 }
 
 dependencies {
@@ -45,16 +62,11 @@ dependencies {
     implementation 'com.google.android.material:material:1.12.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
     def lifecycle_version = "2.8.7"
-    // ViewModel
     implementation "androidx.lifecycle:lifecycle-viewmodel:$lifecycle_version"
-    // LiveData
     implementation "androidx.lifecycle:lifecycle-livedata:$lifecycle_version"
     implementation 'androidx.preference:preference:1.2.1'
-     
-    // Retrofit
+
     implementation 'com.squareup.retrofit2:retrofit:2.11.0'
     implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
-    
-    // Gson
     implementation 'com.google.code.gson:gson:2.11.0'
 }

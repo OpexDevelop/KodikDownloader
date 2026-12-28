@@ -1,9 +1,10 @@
 <resources>
     <string name="app_name">KodikDownloader</string>
     <string name="put_id_hint">Put your %s id</string>
-    <string name="put_name_hint">Put your title name</string>
+    <string name="put_name_hint">Put your title name or URL</string>
     <string name="search_reqest">Search</string>
     <string name="season_hint">season %d</string>
+    <string name="all_seasons">All seasons</string>
     <string name="episodes">Episodes</string>
     <string name="episode_hint">Episode %d</string>
     <string name="quality_choser_title">Select video quality</string>
@@ -13,37 +14,60 @@
     <string name="idm_not_found">IDM not installed</string>
     <string name="about">About</string>
     <string name="about_text">The app for downloading content from Kodik service\nVersion: %1$s (%2$s)\nGitHub: https://github.com/OpexDevelop/KodikDownloader/</string>
-    <string name="menu_downloder">Used dowloader</string>
+    <string name="menu_downloder">Used downloader</string>
     <string name="menu_downloder_adm">ADM</string>
     <string name="menu_downloder_idm">IDM</string>
     <string name="menu_downloder_browser">Browser</string>
-    <string name="batch_download_avaliable_only_on_idm">Batch download mode available only on IDM</string>
-    <string name="download_selected">Download Selected</string>
+    <string name="menu_downloder_copy">Copy link</string>
+    <string name="menu_downloder_share">Share</string>
+    <string name="link_copied">Link copied</string>
+    <string name="share_link_title">Share link</string>
+    <string name="batch_download_unsupported_mode">Multiple download works only with IDM, Copy, or Share mode</string>
+    <string name="batch_progress_title">Loading episodes</string>
+    <string name="batch_progress_text">Loaded: %1$d / %2$d</string>
+    <string name="batch_cancelled">Cancelled</string>
+    <string name="batch_no_links">Failed to extract video links</string>
+    <string name="batch_result_fallback_skipped">Fallback quality: %1$d, unavailable: %2$d</string>
+    <string name="download_selected">Download selected</string>
+    <string name="download_selected_count">Download selected (%d)</string>
+    <string name="select_all">Select all</string>
+    <string name="select_range">Range</string>
+    <string name="range_dialog_title">Select episode range</string>
+    <string name="range_from">From</string>
+    <string name="range_to">To</string>
+    <string name="range_selected_count">Selected in range: %d</string>
+    <string name="range_invalid">Enter valid episode numbers</string>
     <string name="found_grouped_hint">Found %1$d titles (%2$d versions)</string>
     <string name="found_grouped_partial_hint">Found %1$d titles (%2$d+ versions, limit reached)</string>
     <string name="select_translation">Select translation</string>
-    <string name="select_translation_batch">Batch download: select translation</string>
     <string name="translation_type_voice">Voice</string>
     <string name="translation_type_subtitles">Subtitles</string>
     <string name="unknown_translation">Unknown</string>
+    <string name="filter_voice_only">Voice only</string>
+    <string name="filter_no_camrip">No CamRip</string>
+    <string name="filter_favorites_only">Favorites</string>
+    <string name="no_matching_translations">No translations match the selected filters</string>
+    <string name="favorite_toggle">Toggle favorite</string>
 
     <string-array name="methods_array">
         <item>Title</item>
         <item>Shikimori</item>
         <item>Kinopoisk</item>
-        <item>IMdb</item>
+        <item>IMDb</item>
     </string-array>
 
     <plurals name="episode_hint">
         <item quantity="one">%d episode</item>
-        <item quantity="two">%d episodes</item>
-        <item quantity="few">%d episodes</item>
-        <item quantity="many">%d episodes</item>
         <item quantity="other">%d episodes</item>
     </plurals>
 
     <plurals name="translation_count">
         <item quantity="one">%d translation</item>
         <item quantity="other">%d translations</item>
+    </plurals>
+
+    <plurals name="links_copied">
+        <item quantity="one">Copied %d link</item>
+        <item quantity="other">Copied %d links</item>
     </plurals>
 </resources>

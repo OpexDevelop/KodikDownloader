@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -14,7 +13,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.AdapterView;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -32,38 +30,43 @@ import com.mrikso.kodikdownloader.BuildConfig;
 import com.mrikso.kodikdownloader.R;
 import com.mrikso.kodikdownloader.adapter.SearchItemClickListener;
 import com.mrikso.kodikdownloader.adapter.SearchResultAdapter;
+import com.mrikso.kodikdownloader.databinding.DialogBatchProgressBinding;
 import com.mrikso.kodikdownloader.databinding.FragmentMainBinding;
 import com.mrikso.kodikdownloader.dialogs.DelayedProgressDialog;
 import com.mrikso.kodikdownloader.dialogs.EpisodesBottomSheetFragment;
 import com.mrikso.kodikdownloader.dialogs.TranslationsBottomSheetFragment;
 import com.mrikso.kodikdownloader.downloader.DownloadFile;
 import com.mrikso.kodikdownloader.downloader.DownloaderMode;
+import com.mrikso.kodikdownloader.model.BatchProgress;
 import com.mrikso.kodikdownloader.model.EpisodeItem;
 import com.mrikso.kodikdownloader.model.GroupedSearchItem;
 import com.mrikso.kodikdownloader.model.SearchItem;
 import com.mrikso.kodikdownloader.model.SearchResultModel;
+import com.mrikso.kodikdownloader.service.KodikVideosService;
+import com.mrikso.kodikdownloader.utils.FileNameUtils;
 import com.mrikso.kodikdownloader.utils.IDMUtil;
 import com.mrikso.kodikdownloader.utils.KeyboardUtils;
+import com.mrikso.kodikdownloader.utils.UrlUtils;
 import com.mrikso.kodikdownloader.viewmodel.MainFragmentViewModel;
 
+import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public class MainFragment extends Fragment
-        implements SearchItemClickListener,
-                EpisodesBottomSheetFragment.OnItemClickListener,
-                TranslationsBottomSheetFragment.OnTranslationClickListener {
+public class MainFragment extends Fragment implements SearchItemClickListener {
 
     private FragmentMainBinding binding;
     private MainFragmentViewModel viewModel;
     private SearchResultAdapter resultAdapter;
-    private SearchItem searchItem;
-    private EpisodeItem episodeItem;
     private DownloaderMode downloaderMode;
     private SharedPreferences sharedPrefs;
     private DelayedProgressDialog progressDialog;
+
+    private AlertDialog batchProgressDialog;
+    private DialogBatchProgressBinding batchProgressBinding;
+
     public static final String TAG = "MainFragment";
 
     @Override
@@ -72,18 +75,34 @@ public class MainFragment extends Fragment
         setHasOptionsMenu(true);
     }
 
+    @Nullable
+    @Override
+    public View onCreateView(
+            @NonNull LayoutInflater inflater,
+            @Nullable ViewGroup container,
+            @Nullable Bundle savedInstanceState) {
+        binding = FragmentMainBinding.inflate(inflater, container, false);
+        viewModel = new ViewModelProvider(requireActivity()).get(MainFragmentViewModel.class);
+        return binding.getRoot();
+    }
+
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle bundle) {
         super.onViewCreated(view, bundle);
         AppCompatActivity activity = (AppCompatActivity) requireActivity();
         activity.setSupportActionBar(binding.toolbar);
-        intitPreferences();
+        initPreferences();
         initRecyclerView();
+        initFragmentResultListeners();
         initObserveValues();
         searchTypeSpinnerListener();
 
+        if (!viewModel.getCurrentGroups().isEmpty()) {
+            resultAdapter.setResults(viewModel.getCurrentGroups());
+        }
+
         final FloatingActionButton buttonSend = binding.buttonSend;
-        buttonSend.setEnabled(false);
+        buttonSend.setEnabled(!TextUtils.isEmpty(binding.editTextUrl.getText()));
 
         binding.editTextUrl.addTextChangedListener(
                 new TextWatcher() {
@@ -101,31 +120,16 @@ public class MainFragment extends Fragment
                 });
 
         binding.editTextUrl.setOnEditorActionListener(
-                new TextView.OnEditorActionListener() {
-                    @Override
-                    public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
-                        if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                            performSearch();
-                            return true;
-                        }
-                        return false;
+                (v, actionId, event) -> {
+                    if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                        performSearch();
+                        return true;
                     }
+                    return false;
                 });
 
         buttonSend.setOnClickListener(v -> performSearch());
-
         progressDialog = new DelayedProgressDialog();
-    }
-
-    @Nullable
-    @Override
-    public View onCreateView(
-            @NonNull LayoutInflater inflater,
-            @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState) {
-        binding = FragmentMainBinding.inflate(inflater, container, false);
-        viewModel = new ViewModelProvider(requireActivity()).get(MainFragmentViewModel.class);
-        return binding.getRoot();
     }
 
     private void initRecyclerView() {
@@ -135,14 +139,92 @@ public class MainFragment extends Fragment
         binding.recyclerView.setAdapter(resultAdapter);
     }
 
-    private void performSearch() {
-        if (!TextUtils.isEmpty(binding.editTextUrl.getText())) {
-            KeyboardUtils.hideKeyboard(this);
-            showProgressDialog();
-            viewModel.startSearch(
-                    binding.editTextUrl.getText().toString(),
-                    binding.spinnerMethods.getSelectedItemPosition());
+    private void initFragmentResultListeners() {
+        getParentFragmentManager()
+                .setFragmentResultListener(
+                        TranslationsBottomSheetFragment.REQUEST_KEY,
+                        getViewLifecycleOwner(),
+                        (requestKey, bundle) -> {
+                            String groupKey =
+                                    bundle.getString(
+                                            TranslationsBottomSheetFragment.RESULT_GROUP_KEY);
+                            String variantId =
+                                    bundle.getString(
+                                            TranslationsBottomSheetFragment.RESULT_VARIANT_ID);
+                            String variantLink =
+                                    bundle.getString(
+                                            TranslationsBottomSheetFragment.RESULT_VARIANT_LINK);
+
+                            GroupedSearchItem group = viewModel.getGroupedItem(groupKey);
+                            if (group == null) return;
+                            SearchResultModel.Results matched =
+                                    findVariant(group, variantId, variantLink);
+                            if (matched != null) {
+                                handleTranslationSelected(matched);
+                            }
+                        });
+
+        getParentFragmentManager()
+                .setFragmentResultListener(
+                        EpisodesBottomSheetFragment.REQUEST_KEY,
+                        getViewLifecycleOwner(),
+                        (requestKey, bundle) -> {
+                            boolean isMulti =
+                                    bundle.getBoolean(
+                                            EpisodesBottomSheetFragment.RESULT_IS_MULTI, false);
+                            if (isMulti) {
+                                ArrayList<EpisodeItem> selected =
+                                        bundle.getParcelableArrayList(
+                                                EpisodesBottomSheetFragment.RESULT_EPISODES);
+                                if (selected != null && !selected.isEmpty()) {
+                                    onDownloadMultiSelected(selected);
+                                }
+                            } else {
+                                EpisodeItem episode =
+                                        bundle.getParcelable(
+                                                EpisodesBottomSheetFragment.RESULT_EPISODE);
+                                if (episode != null) {
+                                    onEpisodeItemSelected(episode);
+                                }
+                            }
+                        });
+    }
+
+    private SearchResultModel.Results findVariant(
+            GroupedSearchItem group, String id, String link) {
+        for (SearchResultModel.Results r : group.getVariants()) {
+            if (!TextUtils.isEmpty(id) && id.equals(r.getId())) {
+                return r;
+            }
         }
+        for (SearchResultModel.Results r : group.getVariants()) {
+            if (!TextUtils.isEmpty(link) && link.equals(r.getLink())) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    private void performSearch() {
+        if (binding.editTextUrl.getText() == null) return;
+        String rawQuery = binding.editTextUrl.getText().toString().trim();
+        if (TextUtils.isEmpty(rawQuery)) return;
+
+        int mode = binding.spinnerMethods.getSelectedItemPosition();
+        String query = rawQuery;
+
+        UrlUtils.ParsedQuery parsed = UrlUtils.parse(rawQuery);
+        if (parsed != null) {
+            mode = parsed.mode;
+            query = parsed.id;
+            binding.spinnerMethods.setSelection(mode);
+            binding.editTextUrl.setText(query);
+            binding.editTextUrl.setSelection(query.length());
+        }
+
+        KeyboardUtils.hideKeyboard(this);
+        showProgressDialog();
+        viewModel.startSearch(query, mode);
     }
 
     private void searchTypeSpinnerListener() {
@@ -151,6 +233,7 @@ public class MainFragment extends Fragment
                     @Override
                     public void onItemSelected(
                             AdapterView<?> adapterView, View view, int i, long l) {
+                        if (binding == null) return;
                         if (i == 0) {
                             binding.editTextUrl.setHint(R.string.put_name_hint);
                         } else {
@@ -162,9 +245,7 @@ public class MainFragment extends Fragment
                     }
 
                     @Override
-                    public void onNothingSelected(AdapterView<?> adapterView) {
-                        return;
-                    }
+                    public void onNothingSelected(AdapterView<?> adapterView) {}
                 });
     }
 
@@ -175,33 +256,39 @@ public class MainFragment extends Fragment
                         getViewLifecycleOwner(),
                         results -> {
                             hideProgressDialog();
+                            boolean showToast = viewModel.consumeSearchToast();
                             if (results != null
                                     && results.getResults() != null
                                     && !results.getResults().isEmpty()) {
                                 List<GroupedSearchItem> grouped =
                                         viewModel.groupSearchResults(results);
-                                int loadedCount = results.getResults().size();
-                                boolean hasMore = !TextUtils.isEmpty(results.getNextPage());
-                                String toastText =
-                                        hasMore
-                                                ? getString(
-                                                        R.string.found_grouped_partial_hint,
-                                                        grouped.size(),
-                                                        loadedCount)
-                                                : getString(
-                                                        R.string.found_grouped_hint,
-                                                        grouped.size(),
-                                                        loadedCount);
-                                Toast.makeText(requireContext(), toastText, Toast.LENGTH_LONG)
-                                        .show();
                                 resultAdapter.setResults(grouped);
+                                if (showToast) {
+                                    int loadedCount = results.getResults().size();
+                                    boolean hasMore = !TextUtils.isEmpty(results.getNextPage());
+                                    String toastText =
+                                            hasMore
+                                                    ? getString(
+                                                            R.string.found_grouped_partial_hint,
+                                                            grouped.size(),
+                                                            loadedCount)
+                                                    : getString(
+                                                            R.string.found_grouped_hint,
+                                                            grouped.size(),
+                                                            loadedCount);
+                                    Toast.makeText(requireContext(), toastText, Toast.LENGTH_LONG)
+                                            .show();
+                                }
                             } else {
+                                viewModel.groupSearchResults(null);
                                 resultAdapter.setResults(Collections.emptyList());
-                                Toast.makeText(
-                                                requireContext(),
-                                                R.string.not_found_hint,
-                                                Toast.LENGTH_LONG)
-                                        .show();
+                                if (showToast) {
+                                    Toast.makeText(
+                                                    requireContext(),
+                                                    R.string.not_found_hint,
+                                                    Toast.LENGTH_LONG)
+                                            .show();
+                                }
                             }
                         });
 
@@ -210,9 +297,38 @@ public class MainFragment extends Fragment
                 .observe(
                         getViewLifecycleOwner(),
                         result -> {
+                            if (result == null) return;
                             hideProgressDialog();
-                            if (result != null && !result.isEmpty()) {
-                                showQualityChoserDialog(result);
+                            viewModel.clearVideosMap();
+                            if (!result.isEmpty()) {
+                                showQualityChooserDialog(result);
+                            } else {
+                                Toast.makeText(
+                                                requireContext(),
+                                                R.string.batch_no_links,
+                                                Toast.LENGTH_LONG)
+                                        .show();
+                            }
+                        });
+
+        viewModel
+                .getBatchProgress()
+                .observe(
+                        getViewLifecycleOwner(),
+                        progress -> {
+                            if (progress == null) return;
+                            if (progress.active) {
+                                updateBatchProgressDialog(progress);
+                            } else {
+                                dismissBatchProgressDialog();
+                                if (progress.cancelled) {
+                                    Toast.makeText(
+                                                    requireContext(),
+                                                    R.string.batch_cancelled,
+                                                    Toast.LENGTH_SHORT)
+                                            .show();
+                                }
+                                viewModel.clearBatchProgress();
                             }
                         });
 
@@ -221,143 +337,244 @@ public class MainFragment extends Fragment
                 .observe(
                         getViewLifecycleOwner(),
                         result -> {
-                            hideProgressDialog();
-                            if (result != null && !result.isEmpty()) {
+                            if (result == null) return;
+                            dismissBatchProgressDialog();
+                            viewModel.clearAllVideosMap();
+                            if (!result.isEmpty()) {
                                 showBatchQualityChooserDialog(result);
+                            } else {
+                                Toast.makeText(
+                                                requireContext(),
+                                                R.string.batch_no_links,
+                                                Toast.LENGTH_LONG)
+                                        .show();
                             }
                         });
     }
 
     @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
-        viewModel = null;
-        resultAdapter = null;
-        sharedPrefs = null;
-        episodeItem = null;
-        searchItem = null;
-        progressDialog = null;
-    }
-
-    @Override
     public void onTitleClicked(GroupedSearchItem item) {
-        if (item.getVariants() != null && item.getVariants().size() == 1) { onTranslationSelected(item.getPrimaryResult(), false); } else { showTranslationsDialog(item, false); }
-    }
-
-    @Override
-    public void onTitleBatchDownloadClicked(GroupedSearchItem item) {
-        if (downloaderMode != DownloaderMode.IDM) {
-            Toast.makeText(
-                            requireContext(),
-                            R.string.batch_download_avaliable_only_on_idm,
-                            Toast.LENGTH_LONG)
-                    .show();
-            return;
+        if (item.getVariants() != null && item.getVariants().size() == 1) {
+            handleTranslationSelected(item.getPrimaryResult());
+        } else {
+            TranslationsBottomSheetFragment dialog =
+                    TranslationsBottomSheetFragment.newInstance(
+                            item.getKey(), item.getPrimaryResult().getTitle());
+            dialog.show(getParentFragmentManager(), TranslationsBottomSheetFragment.TAG);
         }
-        if (item.getVariants() != null && item.getVariants().size() == 1) { onTranslationSelected(item.getPrimaryResult(), true); } else { showTranslationsDialog(item, true); }
     }
 
-    private void showTranslationsDialog(GroupedSearchItem group, boolean batchMode) {
-        TranslationsBottomSheetFragment dialog =
-                TranslationsBottomSheetFragment.newInstance(
-                        group.getKey(), group.getPrimaryResult().getTitle(), batchMode);
-        dialog.setOnTranslationClickListener(this);
-        dialog.show(getParentFragmentManager(), TranslationsBottomSheetFragment.TAG);
-    }
-
-    @Override
-    public void onTranslationSelected(SearchResultModel.Results result, boolean batchMode) {
+    private void handleTranslationSelected(SearchResultModel.Results result) {
         SearchItem item = SearchItem.fromResult(result);
-        this.searchItem = item;
+        viewModel.setCurrentSearchItem(item);
 
         if (item.getIsSerial()) {
             if (item.getEpisodes() == null || item.getEpisodes().isEmpty()) {
                 Toast.makeText(requireContext(), R.string.not_found_hint, Toast.LENGTH_LONG).show();
                 return;
             }
-            if (batchMode) {
-                if (downloaderMode == DownloaderMode.IDM) {
-                    showProgressDialog();
-                    viewModel.loadVideos(item.getEpisodes());
-                } else {
-                    Toast.makeText(
-                                    requireContext(),
-                                    R.string.batch_download_avaliable_only_on_idm,
-                                    Toast.LENGTH_LONG)
-                            .show();
-                }
-            } else {
-                showEpidodeChoserDialog(item.getEpisodes());
-            }
+            EpisodesBottomSheetFragment dialog =
+                    EpisodesBottomSheetFragment.newInstance(item.getEpisodes(), item.getTitle());
+            dialog.show(getParentFragmentManager(), EpisodesBottomSheetFragment.TAG);
         } else {
+            viewModel.setCurrentEpisodeItem(null);
             showProgressDialog();
             viewModel.loadVideos(item.getUrl());
         }
     }
 
-    private void showQualityChoserDialog(Map<String, String> videoMap) {
+    private void onEpisodeItemSelected(EpisodeItem item) {
+        viewModel.setCurrentEpisodeItem(item);
+        showProgressDialog();
+        viewModel.loadVideos(item.getEpisodeUrl());
+    }
+
+    private void onDownloadMultiSelected(List<EpisodeItem> items) {
+        if (downloaderMode != DownloaderMode.IDM
+                && downloaderMode != DownloaderMode.COPY
+                && downloaderMode != DownloaderMode.SHARE) {
+            Toast.makeText(
+                            requireContext(),
+                            R.string.batch_download_unsupported_mode,
+                            Toast.LENGTH_LONG)
+                    .show();
+            return;
+        }
+        viewModel.loadVideos(items);
+    }
+
+    private void showQualityChooserDialog(Map<String, String> videoMap) {
         String[] qualities = videoMap.keySet().toArray(new String[0]);
 
-        AlertDialog dialog =
-                new MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(R.string.quality_choser_title)
-                        .setNegativeButton(
-                                getString(android.R.string.cancel), (d, which) -> d.dismiss())
-                        .setSingleChoiceItems(
-                                qualities,
-                                0,
-                                (d, index) -> {
-                                    String selectedQuality = qualities[index];
-                                    downloadVideo(videoMap.get(selectedQuality));
-                                    d.dismiss();
-                                })
-                        .create();
-
-        dialog.show();
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.quality_choser_title)
+                .setNegativeButton(android.R.string.cancel, (d, which) -> d.dismiss())
+                .setSingleChoiceItems(
+                        qualities,
+                        0,
+                        (d, index) -> {
+                            String selectedQuality = qualities[index];
+                            String url = videoMap.get(selectedQuality);
+                            if (!TextUtils.isEmpty(url)) {
+                                downloadVideo(url);
+                            }
+                            d.dismiss();
+                        })
+                .show();
     }
 
     private void showBatchQualityChooserDialog(
             Map<EpisodeItem, Map<String, String>> episodesVideo) {
-        Map.Entry<EpisodeItem, Map<String, String>> entry =
-                episodesVideo.entrySet().iterator().next();
-        Map<String, String> videoMap = entry.getValue();
-        String[] qualities = videoMap.keySet().toArray(new String[0]);
+        Map<String, String> union = KodikVideosService.createDescendingQualityMap();
+        for (Map<String, String> videoMap : episodesVideo.values()) {
+            if (videoMap != null) {
+                for (Map.Entry<String, String> entry : videoMap.entrySet()) {
+                    if (!TextUtils.isEmpty(entry.getValue())) {
+                        union.put(entry.getKey(), entry.getValue());
+                    }
+                }
+            }
+        }
 
-        AlertDialog dialog =
-                new MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(R.string.quality_choser_title)
-                        .setNegativeButton(
-                                getString(android.R.string.cancel), (d, which) -> d.dismiss())
-                        .setSingleChoiceItems(
-                                qualities,
-                                0,
-                                (d, index) -> {
-                                    String selectedQuality = qualities[index];
-                                    downloadVideosBatchIDM(episodesVideo, selectedQuality);
-                                    d.dismiss();
-                                })
-                        .create();
+        if (union.isEmpty()) {
+            Toast.makeText(requireContext(), R.string.batch_no_links, Toast.LENGTH_LONG).show();
+            return;
+        }
 
-        dialog.show();
+        String[] qualities = union.keySet().toArray(new String[0]);
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.quality_choser_title)
+                .setNegativeButton(android.R.string.cancel, (d, which) -> d.dismiss())
+                .setSingleChoiceItems(
+                        qualities,
+                        0,
+                        (d, index) -> {
+                            dispatchBatchDownload(episodesVideo, qualities[index]);
+                            d.dismiss();
+                        })
+                .show();
     }
 
-    private void showEpidodeChoserDialog(List<EpisodeItem> episodes) {
-        EpisodesBottomSheetFragment dialog = EpisodesBottomSheetFragment.newInstance(episodes);
-        dialog.setOnItemClickListener(this);
-        dialog.show(getParentFragmentManager(), EpisodesBottomSheetFragment.TAG);
+    private void dispatchBatchDownload(
+            Map<EpisodeItem, Map<String, String>> allVideos, String selectedQuality) {
+        SearchItem item = viewModel.getCurrentSearchItem();
+        String title = item != null ? item.getTitle() : "video";
+        String translationTitle = item != null ? item.getTranslationTitle() : null;
+        boolean isSerial = item != null && item.getIsSerial();
+
+        Map<String, String> urlAndFileNames = new LinkedHashMap<>();
+        List<String> allUrls = new ArrayList<>();
+        int fallbackCount = 0;
+        int skippedCount = 0;
+
+        for (Map.Entry<EpisodeItem, Map<String, String>> entry : allVideos.entrySet()) {
+            EpisodeItem ep = entry.getKey();
+            Map<String, String> videoMap = entry.getValue();
+            if (videoMap == null || videoMap.isEmpty()) {
+                skippedCount++;
+                continue;
+            }
+
+            String url = videoMap.get(selectedQuality);
+            if (TextUtils.isEmpty(url)) {
+                Map.Entry<String, String> best = videoMap.entrySet().iterator().next();
+                url = best.getValue();
+                if (!TextUtils.isEmpty(url)) {
+                    fallbackCount++;
+                }
+            }
+            if (TextUtils.isEmpty(url)) {
+                skippedCount++;
+                continue;
+            }
+
+            String fileName =
+                    FileNameUtils.buildEpisodeFileName(
+                            requireContext(), title, translationTitle, isSerial, ep);
+            urlAndFileNames.put(url, fileName);
+            allUrls.add(url);
+        }
+
+        if (allUrls.isEmpty()) {
+            Toast.makeText(requireContext(), R.string.batch_no_links, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (fallbackCount > 0 || skippedCount > 0) {
+            Toast.makeText(
+                            requireContext(),
+                            getString(
+                                    R.string.batch_result_fallback_skipped,
+                                    fallbackCount,
+                                    skippedCount),
+                            Toast.LENGTH_LONG)
+                    .show();
+        }
+
+        if (downloaderMode == DownloaderMode.IDM) {
+            IDMUtil.downloadFiles(requireActivity(), urlAndFileNames, true, true);
+        } else if (downloaderMode == DownloaderMode.COPY) {
+            String joined = TextUtils.join("\n", allUrls);
+            String msg =
+                    getResources()
+                            .getQuantityString(
+                                    R.plurals.links_copied, allUrls.size(), allUrls.size());
+            DownloadFile.copyToClipboard(requireContext(), joined, msg);
+        } else if (downloaderMode == DownloaderMode.SHARE) {
+            String joined = TextUtils.join("\n", allUrls);
+            DownloadFile.shareText(requireContext(), title, joined);
+        }
     }
 
     private void downloadVideo(String url) {
-        String fileName = generateEpisodeFileName(episodeItem);
+        SearchItem item = viewModel.getCurrentSearchItem();
+        String title = item != null ? item.getTitle() : "video";
+        String translationTitle = item != null ? item.getTranslationTitle() : null;
+        boolean isSerial = item != null && item.getIsSerial();
+        String fileName =
+                FileNameUtils.buildEpisodeFileName(
+                        requireContext(),
+                        title,
+                        translationTitle,
+                        isSerial,
+                        viewModel.getCurrentEpisodeItem());
         DownloadFile.download(requireContext(), downloaderMode, url, fileName, false);
     }
 
-    @Override
-    public void onEpisodeItemSelected(EpisodeItem item) {
-        episodeItem = item;
-        showProgressDialog();
-        viewModel.loadVideos(item.getEpisodeUrl());
+    private void updateBatchProgressDialog(BatchProgress progress) {
+        if (batchProgressDialog == null) {
+            batchProgressBinding = DialogBatchProgressBinding.inflate(getLayoutInflater());
+            batchProgressDialog =
+                    new MaterialAlertDialogBuilder(requireContext())
+                            .setTitle(R.string.batch_progress_title)
+                            .setView(batchProgressBinding.getRoot())
+                            .setCancelable(false)
+                            .setNegativeButton(
+                                    android.R.string.cancel,
+                                    (d, w) -> {
+                                        viewModel.cancelBatchLoad();
+                                        d.dismiss();
+                                    })
+                            .create();
+            batchProgressDialog.show();
+        } else if (!batchProgressDialog.isShowing()) {
+            batchProgressDialog.show();
+        }
+
+        batchProgressBinding.progressBar.setMax(Math.max(1, progress.total));
+        batchProgressBinding.progressBar.setProgress(progress.done);
+        batchProgressBinding.progressText.setText(
+                getString(R.string.batch_progress_text, progress.done, progress.total));
+    }
+
+    private void dismissBatchProgressDialog() {
+        if (batchProgressDialog != null) {
+            if (batchProgressDialog.isShowing()) {
+                batchProgressDialog.dismiss();
+            }
+            batchProgressDialog = null;
+            batchProgressBinding = null;
+        }
     }
 
     @Override
@@ -368,7 +585,14 @@ public class MainFragment extends Fragment
             case IDM:
                 menu.findItem(R.id.menu_downloder_idm).setChecked(true);
                 break;
+            case COPY:
+                menu.findItem(R.id.menu_downloder_copy).setChecked(true);
+                break;
+            case SHARE:
+                menu.findItem(R.id.menu_downloder_share).setChecked(true);
+                break;
             case BROWSER:
+            default:
                 menu.findItem(R.id.menu_downloder_browser).setChecked(true);
                 break;
         }
@@ -376,29 +600,42 @@ public class MainFragment extends Fragment
 
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.menu_downloder_idm) {
-            item.setChecked(!item.isChecked());
+        int id = item.getItemId();
+        if (id == R.id.menu_downloder_idm) {
+            item.setChecked(true);
             downloaderMode = DownloaderMode.IDM;
             savePreferences();
             return true;
         }
-        if (item.getItemId() == R.id.menu_downloder_browser) {
-            item.setChecked(!item.isChecked());
+        if (id == R.id.menu_downloder_browser) {
+            item.setChecked(true);
             downloaderMode = DownloaderMode.BROWSER;
             savePreferences();
             return true;
         }
-        if (item.getItemId() == R.id.about) {
+        if (id == R.id.menu_downloder_copy) {
+            item.setChecked(true);
+            downloaderMode = DownloaderMode.COPY;
+            savePreferences();
+            return true;
+        }
+        if (id == R.id.menu_downloder_share) {
+            item.setChecked(true);
+            downloaderMode = DownloaderMode.SHARE;
+            savePreferences();
+            return true;
+        }
+        if (id == R.id.about) {
             showAboutDialog();
             return true;
         }
         return super.onOptionsItemSelected(item);
     }
 
-    private void intitPreferences() {
+    private void initPreferences() {
         sharedPrefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
-        int mode = sharedPrefs.getInt("downloader_mode", 2);
-        downloaderMode = DownloaderMode.values()[mode];
+        int mode = sharedPrefs.getInt("downloader_mode", DownloaderMode.BROWSER.getMode());
+        downloaderMode = DownloaderMode.fromInt(mode);
     }
 
     private void savePreferences() {
@@ -417,15 +654,17 @@ public class MainFragment extends Fragment
                         "GitHub",
                         (dialog, which) -> {
                             DownloadFile.openInBrowser(
-                                    requireContext(), "https://github.com/OpexDevelop/KodikDownloader/");
+                                    requireContext(),
+                                    "https://github.com/OpexDevelop/KodikDownloader/");
                             dialog.dismiss();
                         })
-                .create()
                 .show();
     }
 
     private void showProgressDialog() {
-        progressDialog.show(getParentFragmentManager(), DelayedProgressDialog.tag);
+        if (progressDialog != null) {
+            progressDialog.show(getParentFragmentManager(), DelayedProgressDialog.TAG);
+        }
     }
 
     private void hideProgressDialog() {
@@ -434,36 +673,13 @@ public class MainFragment extends Fragment
         }
     }
 
-    private void downloadVideosBatchIDM(
-            Map<EpisodeItem, Map<String, String>> allVideos, String selectedQuality) {
-        Map<String, String> urlAndFileNames = new HashMap<>();
-        for (Map.Entry<EpisodeItem, Map<String, String>> episodeVideos : allVideos.entrySet()) {
-            EpisodeItem episodeNum = episodeVideos.getKey();
-            Map<String, String> episodeVideoMap = episodeVideos.getValue();
-            String url = episodeVideoMap.get(selectedQuality);
-            String fileName = generateEpisodeFileName(episodeNum);
-            urlAndFileNames.put(url, fileName);
-        }
-        IDMUtil.downloadFiles(requireActivity(), urlAndFileNames, true, true);
-    }
-
     @Override
-    public void onDownloadMultiSelected(List<EpisodeItem> items) {
-        showProgressDialog();
-        viewModel.loadVideos(items);
-    }
-
-    private String generateEpisodeFileName(EpisodeItem episodeItem) {
-        StringBuilder fileName = new StringBuilder(searchItem.getTitle());
-        if (searchItem.getIsSerial()) {
-            String episodeName = getString(R.string.episode_hint, episodeItem.getEpisode());
-            String seasonTitle = episodeItem.getTitle();
-            if (!TextUtils.isEmpty(seasonTitle)) {
-                episodeName = String.format("%s %s", seasonTitle, episodeName);
-            }
-            fileName.append(String.format(" —  %s", episodeName));
-        }
-        fileName.append(".mp4");
-        return fileName.toString();
+    public void onDestroyView() {
+        super.onDestroyView();
+        hideProgressDialog();
+        dismissBatchProgressDialog();
+        binding = null;
+        resultAdapter = null;
+        progressDialog = null;
     }
 }
