@@ -20,8 +20,14 @@
     <string name="menu_downloder_browser">Браузер</string>
     <string name="menu_downloder_copy">Копіювати посилання</string>
     <string name="menu_downloder_share">Поділитися</string>
+    <string name="menu_downloder_player">Відкрити у плеєрі</string>
     <string name="link_copied">Посилання скопійовано</string>
     <string name="share_link_title">Поділитися посиланням</string>
+    <string name="open_player_title">Відкрити у плеєрі</string>
+    <string name="no_player_found">Відеоплеєр не знайдено</string>
+    <string name="fallback_found_by_id">За назвою не знайдено — знайдено за %s</string>
+    <string name="poster_desc">Постер</string>
+    <string name="back_desc">Назад</string>
     <string name="batch_download_unsupported_mode">Пакетне надсилання доступне в режимах IDM, Копіювати та Поділитися</string>
     <string name="batch_progress_title">Завантаження посилань</string>
     <string name="batch_progress_text">Оброблено: %1$d / %2$d</string>
@@ -40,14 +46,84 @@
     <string name="found_grouped_hint">Знайдено %1$d тайтлів (%2$d озвучок)</string>
     <string name="found_grouped_partial_hint">Знайдено %1$d тайтлів (%2$d+ озвучок, досягнуто ліміт)</string>
     <string name="select_translation">Виберіть озвучку</string>
+    <string name="translations_section_title">Озвучки</string>
     <string name="translation_type_voice">Озвучка</string>
     <string name="translation_type_subtitles">Субтитри</string>
     <string name="unknown_translation">Невідома</string>
+    <string name="last_used_badge">Остання</string>
     <string name="filter_voice_only">Лише озвучка</string>
     <string name="filter_no_camrip">Без CamRip</string>
     <string name="filter_favorites_only">Обрані</string>
     <string name="no_matching_translations">Немає озвучок за вибраними фільтрами</string>
     <string name="favorite_toggle">Додати або прибрати з обраного</string>
+
+    <string name="nav_search">Пошук</string>
+    <string name="nav_bookmarks">Закладки</string>
+    <string name="nav_history">Історія</string>
+    <string name="delete_item">Видалити</string>
+    <string name="clear_search">Очистити пошук</string>
+    <string name="search_history_title">Історія пошуку</string>
+    <string name="clear_all">Очистити</string>
+    <string name="more_options">Ще</string>
+
+    <string name="add_to_bookmarks">У закладки</string>
+    <string name="select_bookmark_status">Статус закладки</string>
+    <string name="remove_from_bookmarks">Видалити з закладок</string>
+    <string name="bookmark_added">Збережено у закладки</string>
+    <string name="bookmark_removed">Видалено з закладок</string>
+    <string name="status_watching">Дивлюся</string>
+    <string name="status_planned">Відкладено</string>
+    <string name="status_completed">Переглянуто</string>
+    <string name="status_dropped">Кинуто</string>
+
+    <string name="mode_short_player">Плеєр</string>
+    <string name="mode_short_idm">IDM</string>
+    <string name="mode_short_browser">Браузер</string>
+    <string name="mode_short_copy">Копія</string>
+    <string name="mode_short_share">Пошир.</string>
+    <string name="choose_mode_title">Куди відкривати</string>
+    <string name="choose_batch_mode_title">Режим для вибраних епізодів</string>
+    <string name="choose_quality_pref_title">Бажана якість</string>
+    <string name="remember_quality_choice">Запам’ятати вибір</string>
+    <string name="quality_max">Макс.</string>
+    <string name="quality_ask">Питати</string>
+    <string name="quality_label_p">%sp</string>
+
+    <string name="expand_description">Розгорнути</string>
+    <string name="collapse_description">Згорнути</string>
+    <string name="episodes_aired_total">%1$d / %2$d еп.</string>
+    <string name="duration_min">%d хв</string>
+    <string name="rating_shiki">Shiki %s</string>
+    <string name="rating_kp">КП %s</string>
+    <string name="rating_imdb">IMDb %s</string>
+    <string name="genres_label">Жанри: %s</string>
+    <string name="studios_label">Студія: %s</string>
+    <string name="refreshing_error">Не вдалося оновити дані</string>
+
+    <string name="continue_movie_btn">Відкрити (%s)</string>
+    <string name="continue_episode_btn">Продовжити: епізод %1$d (%2$s)</string>
+    <string name="continue_season_episode_btn">Продовжити: С%1$d Е%2$d (%3$s)</string>
+    <string name="rewatch_episode_btn">Переглянути: епізод %1$d (%2$s)</string>
+
+    <string name="episode_status_watched">Переглянуто</string>
+    <string name="episode_status_launched">Запущено</string>
+    <string name="episode_status_launched_mode">Запущено (%s)</string>
+    <string name="episode_action_mark_watched">Позначити переглянутим</string>
+    <string name="episode_action_unmark_watched">Зняти позначку</string>
+    <string name="episode_action_mark_up_to">Позначити до епізоду %d</string>
+    <string name="episode_action_toggle_batch">Вибрати для завантаження</string>
+    <string name="marked_up_to_toast">Позначено епізодів: %d</string>
+
+    <string name="bookmarks_empty">У цьому розділі поки порожньо</string>
+    <string name="history_empty">Історія порожня</string>
+    <string name="history_clear_title">Очистити історію?</string>
+    <string name="history_clear_message">Усі записи історії буде видалено.</string>
+    <string name="history_clear_action">Очистити</string>
+    <string name="history_cleared">Історію очищено</string>
+    <string name="history_movie_label">Фільм</string>
+    <string name="history_season_episode_label">Сезон %1$d, епізод %2$d</string>
+    <string name="history_episode_label">Епізод %d</string>
+    <string name="history_watched_badge">Переглянуто</string>
 
     <string-array name="methods_array">
         <item>Назва</item>
@@ -76,9 +152,4 @@
         <item quantity="many">Скопійовано %d посилань</item>
         <item quantity="other">Скопійовано %d посилання</item>
     </plurals>
-    <string name="menu_downloder_player">Відкрити у плеєрі</string>
-    <string name="open_player_title">Відкрити у плеєрі</string>
-    <string name="no_player_found">Відеоплеєр не знайдено</string>
-    <string name="fallback_found_by_id">За назвою не знайдено — знайдено за %s</string>
-    <string name="poster_desc">Постер</string>
 </resources>

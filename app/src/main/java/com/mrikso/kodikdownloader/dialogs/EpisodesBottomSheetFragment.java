@@ -18,9 +18,13 @@ import com.mrikso.kodikdownloader.R;
 import com.mrikso.kodikdownloader.adapter.EpisodesAdapter;
 import com.mrikso.kodikdownloader.databinding.DialogEpisodeRangeBinding;
 import com.mrikso.kodikdownloader.databinding.FragmentEpisodesBinding;
+import com.mrikso.kodikdownloader.db.AppDatabase;
+import com.mrikso.kodikdownloader.db.EpisodeProgressEntity;
+import com.mrikso.kodikdownloader.db.KodikDao;
 import com.mrikso.kodikdownloader.model.EpisodeItem;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +34,7 @@ public class EpisodesBottomSheetFragment extends BottomSheetDialogFragment
 
     private static final String KEY_ITEMS = "KEY_ITEMS";
     private static final String KEY_TITLE = "KEY_TITLE";
+    private static final String KEY_GROUP_KEY = "KEY_GROUP_KEY";
     private static final String STATE_SELECTED_IDS = "STATE_SELECTED_IDS";
     private static final String STATE_SEASON_FILTER = "STATE_SEASON_FILTER";
     private static final int SEASON_ALL = -1;
@@ -42,15 +47,20 @@ public class EpisodesBottomSheetFragment extends BottomSheetDialogFragment
 
     private FragmentEpisodesBinding binding;
     private EpisodesAdapter adapter;
+    private KodikDao kodikDao;
+    private String groupKey;
     private List<EpisodeItem> allEpisodes = new ArrayList<>();
+    private final Map<String, EpisodeProgressEntity> progressMap = new HashMap<>();
     private final Map<Integer, Integer> chipIdToSeason = new LinkedHashMap<>();
     private int currentSeasonFilter = SEASON_ALL;
     private boolean isUpdatingSelectAll = false;
 
-    public static EpisodesBottomSheetFragment newInstance(List<EpisodeItem> items, String title) {
+    public static EpisodesBottomSheetFragment newInstance(
+            List<EpisodeItem> items, String title, String groupKey) {
         Bundle args = new Bundle();
         args.putParcelableArrayList(KEY_ITEMS, new ArrayList<>(items));
         args.putString(KEY_TITLE, title);
+        args.putString(KEY_GROUP_KEY, groupKey);
         EpisodesBottomSheetFragment fragment = new EpisodesBottomSheetFragment();
         fragment.setArguments(args);
         return fragment;
@@ -63,6 +73,7 @@ public class EpisodesBottomSheetFragment extends BottomSheetDialogFragment
             @Nullable ViewGroup container,
             @Nullable Bundle savedInstanceState) {
         binding = FragmentEpisodesBinding.inflate(inflater, container, false);
+        kodikDao = AppDatabase.getInstance(requireContext()).kodikDao();
         return binding.getRoot();
     }
 
@@ -76,6 +87,7 @@ public class EpisodesBottomSheetFragment extends BottomSheetDialogFragment
             if (passed != null) {
                 allEpisodes = passed;
             }
+            groupKey = args.getString(KEY_GROUP_KEY, "");
             String title = args.getString(KEY_TITLE);
             if (!TextUtils.isEmpty(title)) {
                 binding.subtitle.setText(title);
@@ -101,6 +113,23 @@ public class EpisodesBottomSheetFragment extends BottomSheetDialogFragment
 
         setupSeasonChips();
         applySeasonFilter();
+
+        if (!TextUtils.isEmpty(groupKey)) {
+            kodikDao.observeEpisodeProgress(groupKey)
+                    .observe(
+                            getViewLifecycleOwner(),
+                            list -> {
+                                progressMap.clear();
+                                if (list != null) {
+                                    for (EpisodeProgressEntity e : list) {
+                                        progressMap.put(e.season + "_" + e.episode, e);
+                                    }
+                                }
+                                if (adapter != null) {
+                                    adapter.setProgressMap(progressMap);
+                                }
+                            });
+        }
 
         binding.checkboxSelectAll.setOnClickListener(
                 v -> {
@@ -257,6 +286,111 @@ public class EpisodesBottomSheetFragment extends BottomSheetDialogFragment
         out.putParcelable(RESULT_EPISODE, item);
         getParentFragmentManager().setFragmentResult(REQUEST_KEY, out);
         dismiss();
+    }
+
+    @Override
+    public void onEpisodeLongClicked(EpisodeItem item) {
+        if (TextUtils.isEmpty(groupKey)) {
+            adapter.toggleSelectionById(item);
+            return;
+        }
+        EpisodeProgressEntity existing = progressMap.get(item.getEpisodeId());
+        boolean isWatched = existing != null && existing.watched;
+
+        String epTitle = getString(R.string.episode_hint, item.getEpisode());
+        String[] options =
+                new String[] {
+                    getString(
+                            isWatched
+                                    ? R.string.episode_action_unmark_watched
+                                    : R.string.episode_action_mark_watched),
+                    getString(R.string.episode_action_mark_up_to, item.getEpisode()),
+                    getString(R.string.episode_action_toggle_batch)
+                };
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(epTitle)
+                .setItems(
+                        options,
+                        (d, which) -> {
+                            if (which == 0) {
+                                toggleWatched(item, !isWatched);
+                            } else if (which == 1) {
+                                markWatchedUpTo(item);
+                            } else if (which == 2 && adapter != null) {
+                                adapter.toggleSelectionById(item);
+                            }
+                        })
+                .show();
+    }
+
+    private void toggleWatched(EpisodeItem item, boolean watched) {
+        final String key = groupKey;
+        final int season = item.getSeason();
+        final int ep = item.getEpisode();
+        AppDatabase.executor()
+                .execute(
+                        () -> {
+                            EpisodeProgressEntity cur =
+                                    kodikDao.getEpisodeProgressSync(key, season, ep);
+                            long now = System.currentTimeMillis();
+                            if (cur == null) {
+                                cur =
+                                        new EpisodeProgressEntity(
+                                                key, season, ep, false, watched, null, now);
+                            } else {
+                                cur.watched = watched;
+                                cur.updatedAt = now;
+                            }
+                            kodikDao.upsertEpisodeProgress(cur);
+                            kodikDao.updateHistoryWatchedFlag(key, season, ep, watched);
+                        });
+    }
+
+    private void markWatchedUpTo(EpisodeItem target) {
+        final String key = groupKey;
+        final List<EpisodeItem> targets = new ArrayList<>();
+        for (EpisodeItem ep : allEpisodes) {
+            if (ep.getSeason() < target.getSeason()
+                    || (ep.getSeason() == target.getSeason()
+                            && ep.getEpisode() <= target.getEpisode())) {
+                targets.add(ep);
+            }
+        }
+        AppDatabase.executor()
+                .execute(
+                        () -> {
+                            long now = System.currentTimeMillis();
+                            List<EpisodeProgressEntity> batch = new ArrayList<>(targets.size());
+                            for (EpisodeItem ep : targets) {
+                                EpisodeProgressEntity cur =
+                                        kodikDao.getEpisodeProgressSync(
+                                                key, ep.getSeason(), ep.getEpisode());
+                                if (cur == null) {
+                                    batch.add(
+                                            new EpisodeProgressEntity(
+                                                    key,
+                                                    ep.getSeason(),
+                                                    ep.getEpisode(),
+                                                    false,
+                                                    true,
+                                                    null,
+                                                    now));
+                                } else {
+                                    cur.watched = true;
+                                    cur.updatedAt = now;
+                                    batch.add(cur);
+                                }
+                            }
+                            kodikDao.upsertEpisodeProgressList(batch);
+                            kodikDao.updateHistoryWatchedFlag(
+                                    key, target.getSeason(), target.getEpisode(), true);
+                        });
+        Toast.makeText(
+                        requireContext(),
+                        getString(R.string.marked_up_to_toast, targets.size()),
+                        Toast.LENGTH_SHORT)
+                .show();
     }
 
     @Override

@@ -1,7 +1,9 @@
 package com.mrikso.kodikdownloader.adapter;
 
+import android.content.Context;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -9,23 +11,29 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.mrikso.kodikdownloader.R;
 import com.mrikso.kodikdownloader.databinding.ListEpisodeItemBinding;
+import com.mrikso.kodikdownloader.db.EpisodeProgressEntity;
 import com.mrikso.kodikdownloader.model.EpisodeItem;
+import com.mrikso.kodikdownloader.utils.UiLabels;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class EpisodesAdapter extends RecyclerView.Adapter<EpisodesAdapter.ViewHolder> {
 
     public interface OnEpisodeListener {
         void onEpisodeItemSelected(EpisodeItem item);
+        void onEpisodeLongClicked(EpisodeItem item);
         void onSelectionChanged(int totalSelected, boolean allVisibleSelected);
     }
 
     private List<EpisodeItem> items = new ArrayList<>();
     private final Set<String> selectedIds = new LinkedHashSet<>();
+    private final Map<String, EpisodeProgressEntity> progressMap = new HashMap<>();
     private OnEpisodeListener listener;
 
     public void setListener(OnEpisodeListener listener) {
@@ -36,6 +44,14 @@ public class EpisodesAdapter extends RecyclerView.Adapter<EpisodesAdapter.ViewHo
         this.items = newItems != null ? new ArrayList<>(newItems) : new ArrayList<>();
         notifyDataSetChanged();
         notifySelectionChanged();
+    }
+
+    public void setProgressMap(Map<String, EpisodeProgressEntity> map) {
+        progressMap.clear();
+        if (map != null) {
+            progressMap.putAll(map);
+        }
+        notifyDataSetChanged();
     }
 
     public void setSelectedIds(Collection<String> ids) {
@@ -49,6 +65,11 @@ public class EpisodesAdapter extends RecyclerView.Adapter<EpisodesAdapter.ViewHo
 
     public ArrayList<String> getSelectedIds() {
         return new ArrayList<>(selectedIds);
+    }
+
+    public void toggleSelectionById(EpisodeItem episode) {
+        toggleEpisode(episode);
+        notifyDataSetChanged();
     }
 
     public ArrayList<EpisodeItem> getSelectedFrom(List<EpisodeItem> allEpisodes) {
@@ -146,14 +167,30 @@ public class EpisodesAdapter extends RecyclerView.Adapter<EpisodesAdapter.ViewHo
         }
 
         public void bind(EpisodeItem episode) {
-            String title =
-                    binding.getRoot()
-                            .getContext()
-                            .getString(R.string.episode_hint, episode.getEpisode());
+            Context context = binding.getRoot().getContext();
+            String title = context.getString(R.string.episode_hint, episode.getEpisode());
             if (!TextUtils.isEmpty(episode.getTitle())) {
                 title = String.format("%s %s", episode.getTitle(), title);
             }
             binding.name.setText(title);
+
+            EpisodeProgressEntity progress = progressMap.get(episode.getEpisodeId());
+            if (progress != null && progress.watched) {
+                binding.statusText.setVisibility(View.VISIBLE);
+                binding.statusText.setText(R.string.episode_status_watched);
+            } else if (progress != null && progress.launched) {
+                binding.statusText.setVisibility(View.VISIBLE);
+                String modeLabel = UiLabels.modeShortLabelFromName(context, progress.actionMode);
+                if (!TextUtils.isEmpty(modeLabel)) {
+                    binding.statusText.setText(
+                            context.getString(R.string.episode_status_launched_mode, modeLabel));
+                } else {
+                    binding.statusText.setText(R.string.episode_status_launched);
+                }
+            } else {
+                binding.statusText.setVisibility(View.GONE);
+            }
+
             binding.checkbox.setChecked(selectedIds.contains(episode.getEpisodeId()));
 
             binding.checkbox.setOnClickListener(
@@ -177,10 +214,11 @@ public class EpisodesAdapter extends RecyclerView.Adapter<EpisodesAdapter.ViewHo
             binding.getRoot()
                     .setOnLongClickListener(
                             v -> {
-                                toggleEpisode(episode);
-                                binding.checkbox.setChecked(
-                                        selectedIds.contains(episode.getEpisodeId()));
-                                return true;
+                                if (listener != null) {
+                                    listener.onEpisodeLongClicked(episode);
+                                    return true;
+                                }
+                                return false;
                             });
         }
     }

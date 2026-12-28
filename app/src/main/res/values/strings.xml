@@ -20,8 +20,14 @@
     <string name="menu_downloder_browser">Browser</string>
     <string name="menu_downloder_copy">Copy link</string>
     <string name="menu_downloder_share">Share</string>
+    <string name="menu_downloder_player">Open in player</string>
     <string name="link_copied">Link copied</string>
     <string name="share_link_title">Share link</string>
+    <string name="open_player_title">Open in player</string>
+    <string name="no_player_found">No video player found</string>
+    <string name="fallback_found_by_id">Not found by title — found by %s</string>
+    <string name="poster_desc">Poster</string>
+    <string name="back_desc">Back</string>
     <string name="batch_download_unsupported_mode">Multiple download works only with IDM, Copy, or Share mode</string>
     <string name="batch_progress_title">Loading episodes</string>
     <string name="batch_progress_text">Loaded: %1$d / %2$d</string>
@@ -40,14 +46,84 @@
     <string name="found_grouped_hint">Found %1$d titles (%2$d versions)</string>
     <string name="found_grouped_partial_hint">Found %1$d titles (%2$d+ versions, limit reached)</string>
     <string name="select_translation">Select translation</string>
+    <string name="translations_section_title">Translations</string>
     <string name="translation_type_voice">Voice</string>
     <string name="translation_type_subtitles">Subtitles</string>
     <string name="unknown_translation">Unknown</string>
+    <string name="last_used_badge">Last</string>
     <string name="filter_voice_only">Voice only</string>
     <string name="filter_no_camrip">No CamRip</string>
     <string name="filter_favorites_only">Favorites</string>
     <string name="no_matching_translations">No translations match the selected filters</string>
     <string name="favorite_toggle">Toggle favorite</string>
+
+    <string name="nav_search">Search</string>
+    <string name="nav_bookmarks">Bookmarks</string>
+    <string name="nav_history">History</string>
+    <string name="delete_item">Delete</string>
+    <string name="clear_search">Clear search</string>
+    <string name="search_history_title">Search history</string>
+    <string name="clear_all">Clear all</string>
+    <string name="more_options">More options</string>
+
+    <string name="add_to_bookmarks">Add to bookmarks</string>
+    <string name="select_bookmark_status">Bookmark status</string>
+    <string name="remove_from_bookmarks">Remove from bookmarks</string>
+    <string name="bookmark_added">Bookmark saved</string>
+    <string name="bookmark_removed">Removed from bookmarks</string>
+    <string name="status_watching">Watching</string>
+    <string name="status_planned">Planned</string>
+    <string name="status_completed">Completed</string>
+    <string name="status_dropped">Dropped</string>
+
+    <string name="mode_short_player">Player</string>
+    <string name="mode_short_idm">IDM</string>
+    <string name="mode_short_browser">Browser</string>
+    <string name="mode_short_copy">Copy</string>
+    <string name="mode_short_share">Share</string>
+    <string name="choose_mode_title">Action mode</string>
+    <string name="choose_batch_mode_title">Choose mode for selected episodes</string>
+    <string name="choose_quality_pref_title">Preferred quality</string>
+    <string name="remember_quality_choice">Remember choice</string>
+    <string name="quality_max">Max</string>
+    <string name="quality_ask">Ask</string>
+    <string name="quality_label_p">%sp</string>
+
+    <string name="expand_description">Show more</string>
+    <string name="collapse_description">Show less</string>
+    <string name="episodes_aired_total">%1$d / %2$d ep.</string>
+    <string name="duration_min">%d min</string>
+    <string name="rating_shiki">Shiki %s</string>
+    <string name="rating_kp">KP %s</string>
+    <string name="rating_imdb">IMDb %s</string>
+    <string name="genres_label">Genres: %s</string>
+    <string name="studios_label">Studio: %s</string>
+    <string name="refreshing_error">Failed to refresh data</string>
+
+    <string name="continue_movie_btn">Open (%s)</string>
+    <string name="continue_episode_btn">Continue: ep. %1$d (%2$s)</string>
+    <string name="continue_season_episode_btn">Continue: S%1$d E%2$d (%3$s)</string>
+    <string name="rewatch_episode_btn">Rewatch: ep. %1$d (%2$s)</string>
+
+    <string name="episode_status_watched">Watched</string>
+    <string name="episode_status_launched">Launched</string>
+    <string name="episode_status_launched_mode">Launched (%s)</string>
+    <string name="episode_action_mark_watched">Mark as watched</string>
+    <string name="episode_action_unmark_watched">Unmark watched</string>
+    <string name="episode_action_mark_up_to">Mark watched up to ep. %d</string>
+    <string name="episode_action_toggle_batch">Toggle batch selection</string>
+    <string name="marked_up_to_toast">Marked watched: %d</string>
+
+    <string name="bookmarks_empty">No bookmarks in this list yet</string>
+    <string name="history_empty">History is empty</string>
+    <string name="history_clear_title">Clear history?</string>
+    <string name="history_clear_message">All history entries will be deleted.</string>
+    <string name="history_clear_action">Clear</string>
+    <string name="history_cleared">History cleared</string>
+    <string name="history_movie_label">Movie</string>
+    <string name="history_season_episode_label">Season %1$d, ep. %2$d</string>
+    <string name="history_episode_label">Episode %d</string>
+    <string name="history_watched_badge">Watched</string>
 
     <string-array name="methods_array">
         <item>Title</item>
@@ -70,9 +146,4 @@
         <item quantity="one">Copied %d link</item>
         <item quantity="other">Copied %d links</item>
     </plurals>
-    <string name="menu_downloder_player">Open in player</string>
-    <string name="open_player_title">Open in player</string>
-    <string name="no_player_found">No video player found</string>
-    <string name="fallback_found_by_id">Not found by title — found by %s</string>
-    <string name="poster_desc">Poster</string>
 </resources>

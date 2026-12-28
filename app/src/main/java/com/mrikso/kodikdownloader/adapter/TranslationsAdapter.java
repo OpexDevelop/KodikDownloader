@@ -30,8 +30,18 @@ public class TranslationsAdapter
     private FavoriteTranslationsPrefs favoritePrefs;
     private OnTranslationItemListener listener;
 
+    private String lastVariantId;
+    private int lastTranslationId;
+    private String lastTranslationTitle;
+
     public void setFavoritePrefs(FavoriteTranslationsPrefs favoritePrefs) {
         this.favoritePrefs = favoritePrefs;
+    }
+
+    public void setLastUsed(int translationId, String translationTitle, String variantId) {
+        this.lastTranslationId = translationId;
+        this.lastTranslationTitle = translationTitle;
+        this.lastVariantId = variantId;
     }
 
     public void setItems(List<SearchResultModel.Results> items, String groupTitle) {
@@ -42,6 +52,20 @@ public class TranslationsAdapter
 
     public void setListener(OnTranslationItemListener listener) {
         this.listener = listener;
+    }
+
+    private boolean isLastUsed(SearchResultModel.Results result) {
+        if (result == null) return false;
+        if (!TextUtils.isEmpty(lastVariantId) && lastVariantId.equals(result.getId())) {
+            return true;
+        }
+        SearchResultModel.Results.Translation tr = result.getTranslation();
+        if (tr == null) return false;
+        if (lastTranslationId > 0 && lastTranslationId == tr.getId()) {
+            return true;
+        }
+        return !TextUtils.isEmpty(lastTranslationTitle)
+                && lastTranslationTitle.equalsIgnoreCase(tr.getTitle());
     }
 
     @NonNull
@@ -80,6 +104,7 @@ public class TranslationsAdapter
                             ? tr.getTitle()
                             : context.getString(R.string.unknown_translation);
             binding.translationName.setText(trName);
+            binding.lastUsedBadge.setVisibility(isLastUsed(result) ? View.VISIBLE : View.GONE);
 
             List<String> infoParts = new ArrayList<>();
             boolean isSerial = result.getType() != null && result.getType().contains("serial");

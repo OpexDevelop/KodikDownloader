@@ -20,8 +20,14 @@
     <string name="menu_downloder_browser">Браузер</string>
     <string name="menu_downloder_copy">Копировать ссылку</string>
     <string name="menu_downloder_share">Поделиться</string>
+    <string name="menu_downloder_player">Открыть в плеере</string>
     <string name="link_copied">Ссылка скопирована</string>
     <string name="share_link_title">Поделиться ссылкой</string>
+    <string name="open_player_title">Открыть в плеере</string>
+    <string name="no_player_found">Видеоплеер не найден</string>
+    <string name="fallback_found_by_id">По названию не найдено — найдено по %s</string>
+    <string name="poster_desc">Постер</string>
+    <string name="back_desc">Назад</string>
     <string name="batch_download_unsupported_mode">Пакетная отправка доступна в режимах IDM, Копировать и Поделиться</string>
     <string name="batch_progress_title">Загрузка ссылок</string>
     <string name="batch_progress_text">Обработано: %1$d / %2$d</string>
@@ -40,14 +46,84 @@
     <string name="found_grouped_hint">Найдено тайтлов: %1$d (озвучек: %2$d)</string>
     <string name="found_grouped_partial_hint">Найдено тайтлов: %1$d (озвучек: %2$d+, достигнут лимит)</string>
     <string name="select_translation">Выберите озвучку</string>
+    <string name="translations_section_title">Озвучки</string>
     <string name="translation_type_voice">Озвучка</string>
     <string name="translation_type_subtitles">Субтитры</string>
     <string name="unknown_translation">Неизвестная</string>
+    <string name="last_used_badge">Последняя</string>
     <string name="filter_voice_only">Только озвучка</string>
     <string name="filter_no_camrip">Без CamRip</string>
     <string name="filter_favorites_only">Избранные</string>
     <string name="no_matching_translations">Нет озвучек по выбранным фильтрам</string>
     <string name="favorite_toggle">Добавить или убрать из избранного</string>
+
+    <string name="nav_search">Поиск</string>
+    <string name="nav_bookmarks">Закладки</string>
+    <string name="nav_history">История</string>
+    <string name="delete_item">Удалить</string>
+    <string name="clear_search">Очистить поиск</string>
+    <string name="search_history_title">История поиска</string>
+    <string name="clear_all">Очистить</string>
+    <string name="more_options">Ещё</string>
+
+    <string name="add_to_bookmarks">В закладки</string>
+    <string name="select_bookmark_status">Статус закладки</string>
+    <string name="remove_from_bookmarks">Удалить из закладок</string>
+    <string name="bookmark_added">Сохранено в закладки</string>
+    <string name="bookmark_removed">Удалено из закладок</string>
+    <string name="status_watching">Смотрю</string>
+    <string name="status_planned">Отложено</string>
+    <string name="status_completed">Просмотрено</string>
+    <string name="status_dropped">Брошено</string>
+
+    <string name="mode_short_player">Плеер</string>
+    <string name="mode_short_idm">IDM</string>
+    <string name="mode_short_browser">Браузер</string>
+    <string name="mode_short_copy">Копия</string>
+    <string name="mode_short_share">Шеринг</string>
+    <string name="choose_mode_title">Куда открывать</string>
+    <string name="choose_batch_mode_title">Режим для выбранных серий</string>
+    <string name="choose_quality_pref_title">Предпочтительное качество</string>
+    <string name="remember_quality_choice">Запомнить выбор</string>
+    <string name="quality_max">Макс.</string>
+    <string name="quality_ask">Спрашивать</string>
+    <string name="quality_label_p">%sp</string>
+
+    <string name="expand_description">Развернуть</string>
+    <string name="collapse_description">Свернуть</string>
+    <string name="episodes_aired_total">%1$d / %2$d сер.</string>
+    <string name="duration_min">%d мин</string>
+    <string name="rating_shiki">Shiki %s</string>
+    <string name="rating_kp">КП %s</string>
+    <string name="rating_imdb">IMDb %s</string>
+    <string name="genres_label">Жанры: %s</string>
+    <string name="studios_label">Студия: %s</string>
+    <string name="refreshing_error">Не удалось обновить данные</string>
+
+    <string name="continue_movie_btn">Открыть (%s)</string>
+    <string name="continue_episode_btn">Продолжить: серия %1$d (%2$s)</string>
+    <string name="continue_season_episode_btn">Продолжить: С%1$d Э%2$d (%3$s)</string>
+    <string name="rewatch_episode_btn">Пересмотреть: серия %1$d (%2$s)</string>
+
+    <string name="episode_status_watched">Просмотрено</string>
+    <string name="episode_status_launched">Запущено</string>
+    <string name="episode_status_launched_mode">Запущено (%s)</string>
+    <string name="episode_action_mark_watched">Отметить просмотренной</string>
+    <string name="episode_action_unmark_watched">Снять отметку</string>
+    <string name="episode_action_mark_up_to">Отметить до серии %d</string>
+    <string name="episode_action_toggle_batch">Выбрать для скачивания</string>
+    <string name="marked_up_to_toast">Отмечено серий: %d</string>
+
+    <string name="bookmarks_empty">В этом разделе пока пусто</string>
+    <string name="history_empty">История пуста</string>
+    <string name="history_clear_title">Очистить историю?</string>
+    <string name="history_clear_message">Все записи истории будут удалены.</string>
+    <string name="history_clear_action">Очистить</string>
+    <string name="history_cleared">История очищена</string>
+    <string name="history_movie_label">Фильм</string>
+    <string name="history_season_episode_label">Сезон %1$d, серия %2$d</string>
+    <string name="history_episode_label">Серия %d</string>
+    <string name="history_watched_badge">Просмотрено</string>
 
     <string-array name="methods_array">
         <item>Название</item>
@@ -76,9 +152,4 @@
         <item quantity="many">Скопировано %d ссылок</item>
         <item quantity="other">Скопировано %d ссылки</item>
     </plurals>
-    <string name="menu_downloder_player">Открыть в плеере</string>
-    <string name="open_player_title">Открыть в плеере</string>
-    <string name="no_player_found">Видеоплеер не найден</string>
-    <string name="fallback_found_by_id">По названию не найдено — найдено по %s</string>
-    <string name="poster_desc">Постер</string>
 </resources>
