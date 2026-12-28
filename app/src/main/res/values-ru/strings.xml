@@ -1,0 +1,50 @@
+<resources>
+    <string name="app_name">KodikDownloader</string>
+    <string name="put_id_hint">Введите %s ID</string>
+    <string name="put_name_hint">Название тайтла</string>
+    <string name="search_reqest">Поиск</string>
+    <string name="season_hint">сезон %d</string>
+    <string name="episodes">Серии</string>
+    <string name="episode_hint">Серия %d</string>
+    <string name="quality_choser_title">Выберите качество видео</string>
+    <string name="found_hint">Найдено результатов: %d</string>
+    <string name="not_found_hint">Ничего не найдено</string>
+    <string name="dvget_not_found">DVGet/ADM не установлен</string>
+    <string name="idm_not_found">IDM не установлен</string>
+    <string name="about">О приложении</string>
+    <string name="about_text">Приложение для скачивания видео с сервиса Kodik\nВерсия: %1$s (%2$s)\nGitHub: https://github.com/OpexDevelop/KodikDownloader/</string>
+    <string name="menu_downloder">Используемый загрузчик</string>
+    <string name="menu_downloder_adm">ADM</string>
+    <string name="menu_downloder_idm">IDM</string>
+    <string name="menu_downloder_browser">Браузер</string>
+    <string name="batch_download_avaliable_only_on_idm">Пакетное скачивание доступно только в IDM</string>
+    <string name="download_selected">Скачать выбранное</string>
+    <string name="found_grouped_hint">Найдено тайтлов: %1$d (озвучек: %2$d)</string>
+    <string name="found_grouped_partial_hint">Найдено тайтлов: %1$d (озвучек: %2$d+, достигнут лимит)</string>
+    <string name="select_translation">Выберите озвучку</string>
+    <string name="select_translation_batch">Пакетное скачивание: выберите озвучку</string>
+    <string name="translation_type_voice">Озвучка</string>
+    <string name="translation_type_subtitles">Субтитры</string>
+    <string name="unknown_translation">Неизвестная</string>
+
+    <string-array name="methods_array">
+        <item>Название</item>
+        <item>Shikimori</item>
+        <item>Kinopoisk</item>
+        <item>IMDb</item>
+    </string-array>
+
+    <plurals name="episode_hint">
+        <item quantity="one">%d серия</item>
+        <item quantity="few">%d серии</item>
+        <item quantity="many">%d серий</item>
+        <item quantity="other">%d серии</item>
+    </plurals>
+
+    <plurals name="translation_count">
+        <item quantity="one">%d озвучка</item>
+        <item quantity="few">%d озвучки</item>
+        <item quantity="many">%d озвучек</item>
+        <item quantity="other">%d озвучки</item>
+    </plurals>
+</resources>

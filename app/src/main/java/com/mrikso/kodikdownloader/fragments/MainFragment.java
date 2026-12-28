@@ -242,7 +242,7 @@ public class MainFragment extends Fragment
 
     @Override
     public void onTitleClicked(GroupedSearchItem item) {
-        showTranslationsDialog(item, false);
+        if (item.getVariants() != null && item.getVariants().size() == 1) { onTranslationSelected(item.getPrimaryResult(), false); } else { showTranslationsDialog(item, false); }
     }
 
     @Override
@@ -255,7 +255,7 @@ public class MainFragment extends Fragment
                     .show();
             return;
         }
-        showTranslationsDialog(item, true);
+        if (item.getVariants() != null && item.getVariants().size() == 1) { onTranslationSelected(item.getPrimaryResult(), true); } else { showTranslationsDialog(item, true); }
     }
 
     private void showTranslationsDialog(GroupedSearchItem group, boolean batchMode) {
@@ -417,7 +417,7 @@ public class MainFragment extends Fragment
                         "GitHub",
                         (dialog, which) -> {
                             DownloadFile.openInBrowser(
-                                    requireContext(), "https://github.com/MrIkso/KodikDownloader");
+                                    requireContext(), "https://github.com/OpexDevelop/KodikDownloader/");
                             dialog.dismiss();
                         })
                 .create()
