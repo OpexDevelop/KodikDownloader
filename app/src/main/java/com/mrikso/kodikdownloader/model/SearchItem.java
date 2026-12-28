@@ -26,7 +26,7 @@ public class SearchItem {
             List<EpisodeItem> episodesList = new ArrayList<>();
             Map<Integer, SearchResultModel.Results.Season> seasonsMap = result.getSeasons();
             if (seasonsMap != null) {
-                List> sortedSeasons =
+                List<Map.Entry<Integer, SearchResultModel.Results.Season>> sortedSeasons =
                         new ArrayList<>(seasonsMap.entrySet());
                 Collections.sort(sortedSeasons, (a, b) -> Integer.compare(a.getKey(), b.getKey()));
 
@@ -35,7 +35,7 @@ public class SearchItem {
                     SearchResultModel.Results.Season seasonModel = seasonEntry.getValue();
                     if (seasonModel == null || seasonModel.getEpisodes() == null) continue;
 
-                    List> sortedEpisodes =
+                    List<Map.Entry<Integer, String>> sortedEpisodes =
                             new ArrayList<>(seasonModel.getEpisodes().entrySet());
                     Collections.sort(
                             sortedEpisodes, (a, b) -> Integer.compare(a.getKey(), b.getKey()));

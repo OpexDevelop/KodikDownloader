@@ -23,8 +23,8 @@ public class MainFragmentViewModel extends ViewModel {
     private final KodikVideosService kodikVideosService;
     private final LiveData<SearchResultModel> searchResults;
     private final Map<String, GroupedSearchItem> groupedItemsByKey = new LinkedHashMap<>();
-    private final MutableLiveData> mapOfVideoLinks = new MutableLiveData<>();
-    private final MutableLiveData>> mapOfAllVideoLinks =
+    private final MutableLiveData<Map<String, String>> mapOfVideoLinks = new MutableLiveData<>();
+    private final MutableLiveData<Map<EpisodeItem, Map<String, String>>> mapOfAllVideoLinks =
             new MutableLiveData<>();
 
     public MainFragmentViewModel() {
@@ -87,11 +87,11 @@ public class MainFragmentViewModel extends ViewModel {
                         });
     }
 
-    public LiveData> getVideosMap() {
+    public LiveData<Map<String, String>> getVideosMap() {
         return mapOfVideoLinks;
     }
 
-    public LiveData>> getAllVideosMap() {
+    public LiveData<Map<EpisodeItem, Map<String, String>>> getAllVideosMap() {
         return mapOfAllVideoLinks;
     }
 
