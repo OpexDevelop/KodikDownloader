@@ -263,6 +263,18 @@ public class MainFragment extends Fragment implements SearchItemClickListener {
                                 List<GroupedSearchItem> grouped =
                                         viewModel.groupSearchResults(results);
                                 resultAdapter.setResults(grouped);
+
+                                String fallbackSource = results.getFallbackSource();
+                                if (!TextUtils.isEmpty(fallbackSource)) {
+                                    binding.fallbackBanner.setVisibility(View.VISIBLE);
+                                    binding.fallbackBanner.setText(
+                                            getString(
+                                                    R.string.fallback_found_by_id,
+                                                    fallbackSource));
+                                } else {
+                                    binding.fallbackBanner.setVisibility(View.GONE);
+                                }
+
                                 if (showToast) {
                                     int loadedCount = results.getResults().size();
                                     boolean hasMore = !TextUtils.isEmpty(results.getNextPage());
@@ -276,10 +288,19 @@ public class MainFragment extends Fragment implements SearchItemClickListener {
                                                             R.string.found_grouped_hint,
                                                             grouped.size(),
                                                             loadedCount);
+                                    if (!TextUtils.isEmpty(fallbackSource)) {
+                                        toastText =
+                                                getString(
+                                                                R.string.fallback_found_by_id,
+                                                                fallbackSource)
+                                                        + "\n"
+                                                        + toastText;
+                                    }
                                     Toast.makeText(requireContext(), toastText, Toast.LENGTH_LONG)
                                             .show();
                                 }
                             } else {
+                                binding.fallbackBanner.setVisibility(View.GONE);
                                 viewModel.groupSearchResults(null);
                                 resultAdapter.setResults(Collections.emptyList());
                                 if (showToast) {
@@ -582,6 +603,9 @@ public class MainFragment extends Fragment implements SearchItemClickListener {
         super.onCreateOptionsMenu(menu, inflater);
         inflater.inflate(R.menu.menu_options, menu);
         switch (downloaderMode) {
+            case PLAYER:
+                menu.findItem(R.id.menu_downloder_player).setChecked(true);
+                break;
             case IDM:
                 menu.findItem(R.id.menu_downloder_idm).setChecked(true);
                 break;
@@ -601,6 +625,12 @@ public class MainFragment extends Fragment implements SearchItemClickListener {
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
+        if (id == R.id.menu_downloder_player) {
+            item.setChecked(true);
+            downloaderMode = DownloaderMode.PLAYER;
+            savePreferences();
+            return true;
+        }
         if (id == R.id.menu_downloder_idm) {
             item.setChecked(true);
             downloaderMode = DownloaderMode.IDM;

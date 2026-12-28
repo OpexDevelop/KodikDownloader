@@ -1,5 +1,6 @@
 package com.mrikso.kodikdownloader.downloader;
 
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -37,11 +38,45 @@ public class DownloadFile {
             case SHARE:
                 shareText(context, fileName, link);
                 break;
+            case PLAYER:
+                openInPlayer(context, link, fileName);
+                break;
             case BROWSER:
             default:
                 openInBrowser(context, link);
                 break;
         }
+    }
+
+    public static void openInPlayer(Context context, String link, String fileName) {
+        if (TextUtils.isEmpty(link)) {
+            Toast.makeText(context, R.string.no_player_found, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Uri uri = Uri.parse(link);
+        String[] mimeTypes = new String[] {"video/*", "application/x-mpegURL", null};
+        for (String mime : mimeTypes) {
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            if (mime != null) {
+                intent.setDataAndType(uri, mime);
+            } else {
+                intent.setData(uri);
+            }
+            if (!TextUtils.isEmpty(fileName)) {
+                intent.putExtra("title", fileName);
+            }
+            Intent chooser =
+                    Intent.createChooser(intent, context.getString(R.string.open_player_title));
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                ContextCompat.startActivity(context, chooser, null);
+                return;
+            } catch (ActivityNotFoundException ignored) {
+            } catch (Throwable t) {
+                t.printStackTrace();
+            }
+        }
+        Toast.makeText(context, R.string.no_player_found, Toast.LENGTH_LONG).show();
     }
 
     private static void launchAdm(

@@ -70,4 +70,9 @@
         <item quantity="one">Copied %d link</item>
         <item quantity="other">Copied %d links</item>
     </plurals>
+    <string name="menu_downloder_player">Open in player</string>
+    <string name="open_player_title">Open in player</string>
+    <string name="no_player_found">No video player found</string>
+    <string name="fallback_found_by_id">Not found by title — found by %s</string>
+    <string name="poster_desc">Poster</string>
 </resources>

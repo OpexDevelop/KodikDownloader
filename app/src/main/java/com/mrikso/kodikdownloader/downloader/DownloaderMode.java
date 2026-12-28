@@ -5,7 +5,8 @@ public enum DownloaderMode {
     IDM(1),
     BROWSER(2),
     COPY(3),
-    SHARE(4);
+    SHARE(4),
+    PLAYER(5);
 
     private final int mode;
 

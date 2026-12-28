@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.mrikso.kodikdownloader.R;
 import com.mrikso.kodikdownloader.databinding.ListSearchItemBinding;
 import com.mrikso.kodikdownloader.model.GroupedSearchItem;
@@ -56,6 +57,19 @@ public class SearchResultAdapter
         public void bind(GroupedSearchItem group) {
             Context context = binding.getRoot().getContext();
             SearchResultModel.Results primary = group.getPrimaryResult();
+
+            String posterUrl = group.getPosterUrl();
+            if (!TextUtils.isEmpty(posterUrl)) {
+                Glide.with(binding.poster)
+                        .load(posterUrl)
+                        .placeholder(R.drawable.bg_poster_placeholder)
+                        .error(R.drawable.bg_poster_placeholder)
+                        .centerCrop()
+                        .into(binding.poster);
+            } else {
+                Glide.with(binding.poster).clear(binding.poster);
+                binding.poster.setImageResource(R.drawable.bg_poster_placeholder);
+            }
 
             String title = primary.getTitle();
             String subtitleFormatted =

@@ -76,4 +76,9 @@
         <item quantity="many">Скопировано %d ссылок</item>
         <item quantity="other">Скопировано %d ссылки</item>
     </plurals>
+    <string name="menu_downloder_player">Открыть в плеере</string>
+    <string name="open_player_title">Открыть в плеере</string>
+    <string name="no_player_found">Видеоплеер не найден</string>
+    <string name="fallback_found_by_id">По названию не найдено — найдено по %s</string>
+    <string name="poster_desc">Постер</string>
 </resources>

@@ -36,8 +36,8 @@ public class ApiClient {
         return new OkHttpClient.Builder()
                 .followRedirects(true)
                 .connectTimeout(15L, TimeUnit.SECONDS)
-                .readTimeout(20L, TimeUnit.SECONDS)
-                .callTimeout(25L, TimeUnit.SECONDS)
+                .readTimeout(30L, TimeUnit.SECONDS)
+                .callTimeout(40L, TimeUnit.SECONDS)
                 .build();
     }
 }

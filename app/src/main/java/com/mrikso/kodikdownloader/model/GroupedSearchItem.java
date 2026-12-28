@@ -27,4 +27,33 @@ public class GroupedSearchItem {
     public List<SearchResultModel.Results> getVariants() {
         return variants;
     }
+
+    public SearchResultModel.Results.MaterialData getBestMaterialData() {
+        if (primaryResult != null && primaryResult.getMaterialData() != null) {
+            return primaryResult.getMaterialData();
+        }
+        if (variants != null) {
+            for (SearchResultModel.Results r : variants) {
+                if (r != null && r.getMaterialData() != null) {
+                    return r.getMaterialData();
+                }
+            }
+        }
+        return null;
+    }
+
+    public String getPosterUrl() {
+        if (primaryResult != null) {
+            String url = primaryResult.getBestPosterUrl();
+            if (url != null) return url;
+        }
+        if (variants != null) {
+            for (SearchResultModel.Results r : variants) {
+                if (r == null) continue;
+                String url = r.getBestPosterUrl();
+                if (url != null) return url;
+            }
+        }
+        return null;
+    }
 }
