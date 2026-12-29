@@ -179,7 +179,7 @@ public class AnixartService {
             bodyObj.addProperty("query", query);
             bodyObj.addProperty("searchBy", 0);
 
-            RequestBody body = RequestBody.create(bodyObj.toString(), JSON_MEDIA_TYPE);
+            RequestBody body = RequestBody.create(JSON_MEDIA_TYPE, bodyObj.toString());
             Request request =
                     new Request.Builder()
                             .url(BASE_URL + "/search/releases/0?token=")
