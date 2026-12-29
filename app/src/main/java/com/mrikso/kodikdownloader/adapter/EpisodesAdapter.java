@@ -28,16 +28,22 @@ public class EpisodesAdapter extends RecyclerView.Adapter<EpisodesAdapter.ViewHo
     public interface OnEpisodeListener {
         void onEpisodeItemSelected(EpisodeItem item);
         void onEpisodeLongClicked(EpisodeItem item);
+        void onEpisodeEyeClicked(EpisodeItem item);
         void onSelectionChanged(int totalSelected, boolean allVisibleSelected);
     }
 
     private List<EpisodeItem> items = new ArrayList<>();
     private final Set<String> selectedIds = new LinkedHashSet<>();
     private final Map<String, EpisodeProgressEntity> progressMap = new HashMap<>();
+    private boolean showWatchedEye = true;
     private OnEpisodeListener listener;
 
     public void setListener(OnEpisodeListener listener) {
         this.listener = listener;
+    }
+
+    public void setShowWatchedEye(boolean showWatchedEye) {
+        this.showWatchedEye = showWatchedEye;
     }
 
     public void submitItems(List<EpisodeItem> newItems) {
@@ -175,7 +181,8 @@ public class EpisodesAdapter extends RecyclerView.Adapter<EpisodesAdapter.ViewHo
             binding.name.setText(title);
 
             EpisodeProgressEntity progress = progressMap.get(episode.getEpisodeId());
-            if (progress != null && progress.watched) {
+            boolean isWatched = progress != null && progress.watched;
+            if (isWatched) {
                 binding.statusText.setVisibility(View.VISIBLE);
                 binding.statusText.setText(R.string.episode_status_watched);
             } else if (progress != null && progress.launched) {
@@ -189,6 +196,22 @@ public class EpisodesAdapter extends RecyclerView.Adapter<EpisodesAdapter.ViewHo
                 }
             } else {
                 binding.statusText.setVisibility(View.GONE);
+            }
+
+            if (showWatchedEye) {
+                binding.watchedEyeBtn.setVisibility(View.VISIBLE);
+                binding.watchedEyeBtn.setImageResource(
+                        isWatched ? R.drawable.ic_eye_watched : R.drawable.ic_eye);
+                binding.watchedEyeBtn.setAlpha(isWatched ? 1.0f : 0.45f);
+                binding.watchedEyeBtn.setOnClickListener(
+                        v -> {
+                            if (listener != null) {
+                                listener.onEpisodeEyeClicked(episode);
+                            }
+                        });
+            } else {
+                binding.watchedEyeBtn.setVisibility(View.GONE);
+                binding.watchedEyeBtn.setOnClickListener(null);
             }
 
             binding.checkbox.setChecked(selectedIds.contains(episode.getEpisodeId()));

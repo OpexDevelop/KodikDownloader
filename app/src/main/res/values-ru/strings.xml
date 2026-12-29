@@ -152,4 +152,6 @@
         <item quantity="many">Скопировано %d ссылок</item>
         <item quantity="other">Скопировано %d ссылки</item>
     </plurals>
+    <string name="views_count_desc">Количество просмотров</string>
+    <string name="mark_watched_up_to_desc">Отметить просмотренным до этой серии</string>
 </resources>

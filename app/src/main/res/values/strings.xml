@@ -146,4 +146,6 @@
         <item quantity="one">Copied %d link</item>
         <item quantity="other">Copied %d links</item>
     </plurals>
+    <string name="views_count_desc">Views count</string>
+    <string name="mark_watched_up_to_desc">Mark watched up to this episode</string>
 </resources>

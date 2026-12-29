@@ -13,9 +13,12 @@ import com.mrikso.kodikdownloader.R;
 import com.mrikso.kodikdownloader.databinding.ListTranslationItemBinding;
 import com.mrikso.kodikdownloader.model.SearchResultModel;
 import com.mrikso.kodikdownloader.utils.FavoriteTranslationsPrefs;
+import com.mrikso.kodikdownloader.utils.VoiceMatcher;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class TranslationsAdapter
         extends RecyclerView.Adapter<TranslationsAdapter.ViewHolder> {
@@ -26,6 +29,7 @@ public class TranslationsAdapter
     }
 
     private List<SearchResultModel.Results> items = new ArrayList<>();
+    private final Map<String, Long> viewCounts = new HashMap<>();
     private String groupTitle = "";
     private FavoriteTranslationsPrefs favoritePrefs;
     private OnTranslationItemListener listener;
@@ -42,6 +46,13 @@ public class TranslationsAdapter
         this.lastTranslationId = translationId;
         this.lastTranslationTitle = translationTitle;
         this.lastVariantId = variantId;
+    }
+
+    public void setViewCounts(Map<String, Long> counts) {
+        viewCounts.clear();
+        if (counts != null) {
+            viewCounts.putAll(counts);
+        }
     }
 
     public void setItems(List<SearchResultModel.Results> items, String groupTitle) {
@@ -146,6 +157,14 @@ public class TranslationsAdapter
             } else {
                 binding.translationInfo.setVisibility(View.VISIBLE);
                 binding.translationInfo.setText(TextUtils.join(" • ", infoParts));
+            }
+
+            Long views = viewCounts.get(VoiceMatcher.getVariantMapKey(result));
+            if (views != null && views > 0L) {
+                binding.viewsContainer.setVisibility(View.VISIBLE);
+                binding.viewsText.setText(VoiceMatcher.formatViews(views));
+            } else {
+                binding.viewsContainer.setVisibility(View.GONE);
             }
 
             boolean isFav = favoritePrefs != null && favoritePrefs.isFavorite(tr);

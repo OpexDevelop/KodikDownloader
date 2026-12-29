@@ -36,6 +36,14 @@
 
     </LinearLayout>
 
+    <ImageButton
+        android:id="@+id/watchedEyeBtn"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/mark_watched_up_to_desc"
+        android:src="@drawable/ic_eye" />
+
     <com.google.android.material.checkbox.MaterialCheckBox
         android:id="@+id/checkbox"
         android:layout_width="wrap_content"

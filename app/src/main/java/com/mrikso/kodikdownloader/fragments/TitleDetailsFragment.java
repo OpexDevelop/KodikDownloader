@@ -41,6 +41,7 @@ import com.mrikso.kodikdownloader.model.EpisodeItem;
 import com.mrikso.kodikdownloader.model.GroupedSearchItem;
 import com.mrikso.kodikdownloader.model.SearchItem;
 import com.mrikso.kodikdownloader.model.SearchResultModel;
+import com.mrikso.kodikdownloader.service.AnixartService;
 import com.mrikso.kodikdownloader.service.KodikService;
 import com.mrikso.kodikdownloader.service.KodikVideosService;
 import com.mrikso.kodikdownloader.utils.FavoriteTranslationsPrefs;
@@ -50,6 +51,7 @@ import com.mrikso.kodikdownloader.utils.PlaybackPrefs;
 import com.mrikso.kodikdownloader.utils.QualitySelector;
 import com.mrikso.kodikdownloader.utils.SearchResultGrouper;
 import com.mrikso.kodikdownloader.utils.UiLabels;
+import com.mrikso.kodikdownloader.utils.VoiceMatcher;
 import com.mrikso.kodikdownloader.viewmodel.MainFragmentViewModel;
 
 import java.util.ArrayList;
@@ -114,6 +116,9 @@ public class TitleDetailsFragment extends Fragment
     private BookmarkEntity currentBookmark;
     private WatchHistoryEntity currentHistory;
     private final Map<String, EpisodeProgressEntity> episodeProgressMap = new HashMap<>();
+    private final Map<String, Long> anixartViewsByVariantKey = new HashMap<>();
+    private boolean anixartFetchStarted = false;
+    private String anixartFetchedForKey;
 
     private boolean descriptionExpanded = false;
     private String activeBatchModeName;
@@ -217,6 +222,7 @@ public class TitleDetailsFragment extends Fragment
         if (currentGroup != null) {
             bindGroupMetadata(currentGroup);
             applyTranslationFilters();
+            fetchAnixartViewsIfNeeded(currentGroup);
         } else {
             refreshFromApi();
         }
@@ -357,6 +363,51 @@ public class TitleDetailsFragment extends Fragment
                         });
     }
 
+    private void fetchAnixartViewsIfNeeded(GroupedSearchItem group) {
+        if (group == null || group.getPrimaryResult() == null) return;
+        if (anixartFetchStarted && groupKey.equals(anixartFetchedForKey)) return;
+
+        anixartFetchStarted = true;
+        anixartFetchedForKey = groupKey;
+
+        SearchResultModel.Results p = group.getPrimaryResult();
+        String titleRu = !TextUtils.isEmpty(p.getTitle()) ? p.getTitle() : argTitle;
+        String titleOrig = !TextUtils.isEmpty(p.getTitleOrig()) ? p.getTitleOrig() : argTitleOrig;
+        int year = p.getYear() > 0 ? p.getYear() : argYear;
+        int episodes = p.getEpisodesCount();
+        boolean isSerial = p.getType() != null && p.getType().contains("serial");
+        final String requestedKey = groupKey;
+
+        AnixartService.getInstance()
+                .fetchVoicesForTitle(
+                        requestedKey,
+                        titleRu,
+                        titleOrig,
+                        year,
+                        episodes,
+                        isSerial,
+                        voices -> {
+                            if (binding == null
+                                    || !isAdded()
+                                    || !requestedKey.equals(groupKey)
+                                    || currentGroup == null) {
+                                return;
+                            }
+                            anixartViewsByVariantKey.clear();
+                            if (voices != null && !voices.isEmpty()) {
+                                anixartViewsByVariantKey.putAll(
+                                        VoiceMatcher.matchViews(
+                                                currentGroup.getVariants(), voices));
+                            }
+                            applyTranslationFilters();
+                        });
+    }
+
+    private long getVariantViews(SearchResultModel.Results variant) {
+        Long value = anixartViewsByVariantKey.get(VoiceMatcher.getVariantMapKey(variant));
+        return value != null ? value : 0L;
+    }
+
     private void bindBasicInfo() {
         binding.toolbar.setTitle(argTitle);
         binding.titleText.setText(argTitle);
@@ -427,7 +478,11 @@ public class TitleDetailsFragment extends Fragment
         if (year > 0) metaParts.add(String.valueOf(year));
         if (!TextUtils.isEmpty(kind)) metaParts.add(kind.toUpperCase(Locale.ROOT));
         if (!TextUtils.isEmpty(statusStr)) metaParts.add(statusStr);
-        if (epAired != null && epAired > 0 && epTotal != null && epTotal > 0 && !"released".equalsIgnoreCase(statusStr)) {
+        if (epAired != null
+                && epAired > 0
+                && epTotal != null
+                && epTotal > 0
+                && !"released".equalsIgnoreCase(statusStr)) {
             metaParts.add(getString(R.string.episodes_aired_total, epAired, epTotal));
         } else if (primary.getType() != null
                 && primary.getType().contains("serial")
@@ -438,6 +493,10 @@ public class TitleDetailsFragment extends Fragment
                                     R.plurals.episode_hint,
                                     primary.getEpisodesCount(),
                                     primary.getEpisodesCount()));
+        } else if (epTotal != null && epTotal > 0) {
+            metaParts.add(
+                    getResources()
+                            .getQuantityString(R.plurals.episode_hint, epTotal, epTotal));
         }
         if (duration != null && duration > 0) {
             metaParts.add(getString(R.string.duration_min, duration));
@@ -650,6 +709,7 @@ public class TitleDetailsFragment extends Fragment
                             applyTranslationFilters();
                             updateContinueButton();
                             syncBookmarkMetadataIfExists(matched);
+                            fetchAnixartViewsIfNeeded(matched);
                         }
                     }
 
@@ -658,7 +718,10 @@ public class TitleDetailsFragment extends Fragment
                             @NonNull Call<SearchResultModel> call, @NonNull Throwable t) {
                         if (call.isCanceled() || binding == null) return;
                         binding.refreshProgress.setVisibility(View.GONE);
-                        Toast.makeText(requireContext(), R.string.refreshing_error, Toast.LENGTH_SHORT)
+                        Toast.makeText(
+                                        requireContext(),
+                                        R.string.refreshing_error,
+                                        Toast.LENGTH_SHORT)
                                 .show();
                     }
                 });
@@ -687,6 +750,7 @@ public class TitleDetailsFragment extends Fragment
     private void applyTranslationFilters() {
         if (binding == null || translationsAdapter == null) return;
         if (currentGroup == null || currentGroup.getVariants() == null) {
+            translationsAdapter.setViewCounts(Collections.emptyMap());
             translationsAdapter.setItems(Collections.emptyList(), argTitle);
             binding.emptyTranslationsView.setVisibility(
                     binding.refreshProgress.getVisibility() == View.VISIBLE
@@ -702,7 +766,10 @@ public class TitleDetailsFragment extends Fragment
         final int lastTrId = getPreferredTranslationId();
         final String lastTrTitle = getPreferredTranslationTitle();
         final String lastVarId = getPreferredVariantId();
+        final boolean hasAnixartViews = !anixartViewsByVariantKey.isEmpty();
+
         translationsAdapter.setLastUsed(lastTrId, lastTrTitle, lastVarId);
+        translationsAdapter.setViewCounts(anixartViewsByVariantKey);
 
         List<SearchResultModel.Results> filtered = new ArrayList<>();
         for (SearchResultModel.Results item : currentGroup.getVariants()) {
@@ -725,6 +792,14 @@ public class TitleDetailsFragment extends Fragment
                     boolean favA = favoritePrefs.isFavorite(a.getTranslation());
                     boolean favB = favoritePrefs.isFavorite(b.getTranslation());
                     if (favA != favB) return favA ? -1 : 1;
+
+                    if (hasAnixartViews) {
+                        long viewsA = getVariantViews(a);
+                        long viewsB = getVariantViews(b);
+                        if (viewsA != viewsB) {
+                            return Long.compare(viewsB, viewsA);
+                        }
+                    }
 
                     boolean lastA = matchesPreferred(a, lastTrId, lastTrTitle, lastVarId);
                     boolean lastB = matchesPreferred(b, lastTrId, lastTrTitle, lastVarId);
@@ -1155,7 +1230,12 @@ public class TitleDetailsFragment extends Fragment
                     .execute(
                             () ->
                                     kodikDao.updatePreferredTranslation(
-                                            key, tId, tTitle, vId, vLink, System.currentTimeMillis()));
+                                            key,
+                                            tId,
+                                            tTitle,
+                                            vId,
+                                            vLink,
+                                            System.currentTimeMillis()));
         }
     }
 

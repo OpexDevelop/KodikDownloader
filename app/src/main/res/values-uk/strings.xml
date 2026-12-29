@@ -152,4 +152,6 @@
         <item quantity="many">Скопійовано %d посилань</item>
         <item quantity="other">Скопійовано %d посилання</item>
     </plurals>
+    <string name="views_count_desc">Кількість переглядів</string>
+    <string name="mark_watched_up_to_desc">Позначити переглянутим до цього епізоду</string>
 </resources>

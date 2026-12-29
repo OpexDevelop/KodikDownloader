@@ -21,6 +21,7 @@ import com.mrikso.kodikdownloader.databinding.FragmentEpisodesBinding;
 import com.mrikso.kodikdownloader.db.AppDatabase;
 import com.mrikso.kodikdownloader.db.EpisodeProgressEntity;
 import com.mrikso.kodikdownloader.db.KodikDao;
+import com.mrikso.kodikdownloader.db.WatchHistoryEntity;
 import com.mrikso.kodikdownloader.model.EpisodeItem;
 
 import java.util.ArrayList;
@@ -98,6 +99,7 @@ public class EpisodesBottomSheetFragment extends BottomSheetDialogFragment
         }
 
         adapter = new EpisodesAdapter();
+        adapter.setShowWatchedEye(!TextUtils.isEmpty(groupKey));
         adapter.setListener(this);
         binding.recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.recyclerView.setAdapter(adapter);
@@ -289,6 +291,12 @@ public class EpisodesBottomSheetFragment extends BottomSheetDialogFragment
     }
 
     @Override
+    public void onEpisodeEyeClicked(EpisodeItem item) {
+        if (TextUtils.isEmpty(groupKey)) return;
+        markWatchedUpTo(item);
+    }
+
+    @Override
     public void onEpisodeLongClicked(EpisodeItem item) {
         if (TextUtils.isEmpty(groupKey)) {
             adapter.toggleSelectionById(item);
@@ -383,8 +391,19 @@ public class EpisodesBottomSheetFragment extends BottomSheetDialogFragment
                                 }
                             }
                             kodikDao.upsertEpisodeProgressList(batch);
-                            kodikDao.updateHistoryWatchedFlag(
-                                    key, target.getSeason(), target.getEpisode(), true);
+                            WatchHistoryEntity h = kodikDao.getHistoryItemSync(key);
+                            if (h != null
+                                    && (target.getSeason() > h.season
+                                            || (target.getSeason() == h.season
+                                                    && target.getEpisode() >= h.episode))) {
+                                h.season = target.getSeason();
+                                h.episode = target.getEpisode();
+                                h.watched = true;
+                                kodikDao.upsertHistory(h);
+                            } else {
+                                kodikDao.updateHistoryWatchedFlag(
+                                        key, target.getSeason(), target.getEpisode(), true);
+                            }
                         });
         Toast.makeText(
                         requireContext(),
