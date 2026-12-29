@@ -36,13 +36,28 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          HAS_KEYSTORE=0
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            HAS_KEYSTORE=1
+          fi
+
+          if [[ "$GITHUB_REF" == refs/tags/* ]] && [ "$HAS_KEYSTORE" -ne 1 ]; then
+            echo "::error::Tag release requires secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD"
+            exit 1
+          fi
+
+          if [ "$HAS_KEYSTORE" -eq 1 ]; then
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/release.jks"
             export KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
             ./gradlew assembleRelease --stacktrace
           else
+            echo "Signing secrets not set — building debug APK."
             ./gradlew assembleDebug --stacktrace
           fi
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -55,5 +70,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK_FILE=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
-          gh release create "$GITHUB_REF_NAME" "$APK_FILE" --generate-notes
+          APK_FILE=$(find app/build/outputs/apk/release -name "*.apk" ! -name "*unsigned*" | head -n 1)
+          if [ -z "$APK_FILE" ]; then
+            echo "::error::Signed release APK not found in app/build/outputs/apk/release"
+            exit 1
+          fi
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$APK_FILE" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$APK_FILE" --title "$GITHUB_REF_NAME" --generate-notes
+          fi
