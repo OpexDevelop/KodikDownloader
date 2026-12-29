@@ -18,6 +18,9 @@ public final class UiLabels {
         if (BookmarkStatus.COMPLETED.equals(status)) {
             return context.getString(R.string.status_completed);
         }
+        if (BookmarkStatus.ON_HOLD.equals(status)) {
+            return context.getString(R.string.status_on_hold);
+        }
         if (BookmarkStatus.DROPPED.equals(status)) {
             return context.getString(R.string.status_dropped);
         }

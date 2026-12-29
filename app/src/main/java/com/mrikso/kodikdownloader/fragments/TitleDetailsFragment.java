@@ -1003,7 +1003,6 @@ public class TitleDetailsFragment extends Fragment
             entity.preferredVariantLink = currentHistory.variantLink;
         }
         AppDatabase.executor().execute(() -> kodikDao.upsertBookmark(entity));
-        Toast.makeText(requireContext(), R.string.bookmark_added, Toast.LENGTH_SHORT).show();
     }
 
     private BookmarkEntity buildBookmarkEntity(GroupedSearchItem group, String status) {
