@@ -266,30 +266,7 @@ public class MainFragment extends Fragment
                                     binding.fallbackBanner.setVisibility(View.GONE);
                                 }
 
-                                if (showToast) {
-                                    int loadedCount = results.getResults().size();
-                                    boolean hasMore = !TextUtils.isEmpty(results.getNextPage());
-                                    String toastText =
-                                            hasMore
-                                                    ? getString(
-                                                            R.string.found_grouped_partial_hint,
-                                                            grouped.size(),
-                                                            loadedCount)
-                                                    : getString(
-                                                            R.string.found_grouped_hint,
-                                                            grouped.size(),
-                                                            loadedCount);
-                                    if (!TextUtils.isEmpty(fallbackSource)) {
-                                        toastText =
-                                                getString(
-                                                                R.string.fallback_found_by_id,
-                                                                fallbackSource)
-                                                        + "\n"
-                                                        + toastText;
-                                    }
-                                    Toast.makeText(requireContext(), toastText, Toast.LENGTH_LONG)
-                                            .show();
-                                }
+
                             } else {
                                 binding.fallbackBanner.setVisibility(View.GONE);
                                 viewModel.groupSearchResults(null);

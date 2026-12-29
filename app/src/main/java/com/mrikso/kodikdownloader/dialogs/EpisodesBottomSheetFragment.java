@@ -11,6 +11,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -473,6 +475,12 @@ public class EpisodesBottomSheetFragment extends BottomSheetDialogFragment
             binding.downloadSelected.setVisibility(View.VISIBLE);
             binding.downloadSelected.setText(
                     getString(R.string.download_selected_count, totalSelected));
+            if (getDialog() instanceof BottomSheetDialog) {
+                BottomSheetBehavior<?> behavior = ((BottomSheetDialog) getDialog()).getBehavior();
+                if (behavior.getState() != BottomSheetBehavior.STATE_EXPANDED) {
+                    behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+                }
+            }
         } else {
             binding.downloadSelected.setVisibility(View.GONE);
         }
