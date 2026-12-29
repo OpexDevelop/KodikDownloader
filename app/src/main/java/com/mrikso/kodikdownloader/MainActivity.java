@@ -1,9 +1,14 @@
 package com.mrikso.kodikdownloader;
 
+import android.content.ActivityNotFoundException;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
@@ -12,11 +17,18 @@ import androidx.fragment.app.FragmentTransaction;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.mrikso.kodikdownloader.databinding.ActivityMainBinding;
+import com.mrikso.kodikdownloader.db.AppDatabase;
 import com.mrikso.kodikdownloader.downloader.DownloadFile;
 import com.mrikso.kodikdownloader.fragments.BookmarksFragment;
 import com.mrikso.kodikdownloader.fragments.HistoryFragment;
 import com.mrikso.kodikdownloader.fragments.MainFragment;
 import com.mrikso.kodikdownloader.fragments.TitleDetailsFragment;
+import com.mrikso.kodikdownloader.model.BackupData;
+import com.mrikso.kodikdownloader.utils.BackupManager;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -28,6 +40,15 @@ public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
     private String activeTabTag = TAB_SEARCH;
     private OnBackPressedCallback tabBackCallback;
+
+    private final ActivityResultLauncher<String> exportBackupLauncher =
+            registerForActivityResult(
+                    new ActivityResultContracts.CreateDocument("application/json"),
+                    this::handleExportUri);
+
+    private final ActivityResultLauncher<String[]> importBackupLauncher =
+            registerForActivityResult(
+                    new ActivityResultContracts.OpenDocument(), this::handleImportUri);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -73,6 +94,137 @@ public class MainActivity extends AppCompatActivity {
 
         fm.addOnBackStackChangedListener(this::updateNavigationState);
         updateNavigationState();
+    }
+
+    public void startExportBackup() {
+        String date = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        try {
+            exportBackupLauncher.launch("kodik_backup_" + date + ".json");
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(
+                            this,
+                            getString(R.string.backup_export_error, e.getMessage()),
+                            Toast.LENGTH_LONG)
+                    .show();
+        }
+    }
+
+    public void startImportBackup() {
+        try {
+            importBackupLauncher.launch(new String[] {"application/json", "*/*"});
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.backup_import_error, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void handleExportUri(Uri uri) {
+        if (uri == null) return;
+        AppDatabase.executor()
+                .execute(
+                        () -> {
+                            try {
+                                BackupData data = BackupManager.exportToUri(this, uri);
+                                String msg =
+                                        getString(
+                                                R.string.backup_export_success,
+                                                data.countBookmarks(),
+                                                data.countHistory(),
+                                                data.countEpisodeProgress(),
+                                                data.countSearchHistory());
+                                runOnUiThread(
+                                        () ->
+                                                Toast.makeText(
+                                                                MainActivity.this,
+                                                                msg,
+                                                                Toast.LENGTH_LONG)
+                                                        .show());
+                            } catch (Exception e) {
+                                String err =
+                                        e.getMessage() != null
+                                                ? e.getMessage()
+                                                : e.getClass().getSimpleName();
+                                runOnUiThread(
+                                        () ->
+                                                Toast.makeText(
+                                                                MainActivity.this,
+                                                                getString(
+                                                                        R.string
+                                                                                .backup_export_error,
+                                                                        err),
+                                                                Toast.LENGTH_LONG)
+                                                        .show());
+                            }
+                        });
+    }
+
+    private void handleImportUri(Uri uri) {
+        if (uri == null) return;
+        AppDatabase.executor()
+                .execute(
+                        () -> {
+                            try {
+                                BackupData data = BackupManager.readFromUri(this, uri);
+                                runOnUiThread(
+                                        () -> {
+                                            if (isFinishing() || isDestroyed()) return;
+                                            showImportConfirmDialog(data);
+                                        });
+                            } catch (Exception e) {
+                                runOnUiThread(
+                                        () ->
+                                                Toast.makeText(
+                                                                MainActivity.this,
+                                                                R.string.backup_import_error,
+                                                                Toast.LENGTH_LONG)
+                                                        .show());
+                            }
+                        });
+    }
+
+    private void showImportConfirmDialog(BackupData data) {
+        String message =
+                getString(
+                        R.string.backup_import_summary,
+                        data.countBookmarks(),
+                        data.countHistory(),
+                        data.countEpisodeProgress(),
+                        data.countSearchHistory(),
+                        data.countFavorites());
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.backup_import_title)
+                .setMessage(message)
+                .setPositiveButton(
+                        R.string.backup_import_merge, (d, w) -> performRestore(data, false))
+                .setNeutralButton(
+                        R.string.backup_import_replace, (d, w) -> performRestore(data, true))
+                .setNegativeButton(android.R.string.cancel, (d, w) -> d.dismiss())
+                .show();
+    }
+
+    private void performRestore(BackupData data, boolean replaceAll) {
+        AppDatabase.executor()
+                .execute(
+                        () -> {
+                            try {
+                                BackupManager.restore(this, data, replaceAll);
+                                runOnUiThread(
+                                        () ->
+                                                Toast.makeText(
+                                                                MainActivity.this,
+                                                                R.string.backup_import_success,
+                                                                Toast.LENGTH_SHORT)
+                                                        .show());
+                            } catch (Exception e) {
+                                runOnUiThread(
+                                        () ->
+                                                Toast.makeText(
+                                                                MainActivity.this,
+                                                                R.string.backup_import_error,
+                                                                Toast.LENGTH_LONG)
+                                                        .show());
+                            }
+                        });
     }
 
     private void switchTab(@NonNull String targetTag) {

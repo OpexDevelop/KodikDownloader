@@ -53,7 +53,10 @@
                     android:layout_width="108dp"
                     android:layout_height="156dp"
                     android:layout_marginEnd="14dp"
+                    android:clickable="true"
                     android:contentDescription="@string/poster_desc"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
                     android:scaleType="centerCrop"
                     android:src="@drawable/bg_poster_placeholder"
                     app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Small" />
@@ -164,27 +167,39 @@
                     android:textSize="13sp"
                     android:visibility="gone" />
 
-                <TextView
-                    android:id="@+id/descriptionText"
+                <LinearLayout
+                    android:id="@+id/descriptionContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:ellipsize="end"
-                    android:lineSpacingMultiplier="1.15"
-                    android:maxLines="4"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="14sp"
-                    android:visibility="gone" />
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:orientation="vertical"
+                    android:paddingVertical="4dp"
+                    android:visibility="gone">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/descriptionToggle"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="36dp"
-                    android:paddingHorizontal="0dp"
-                    android:text="@string/expand_description"
-                    android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/descriptionText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:lineSpacingMultiplier="1.15"
+                        android:maxLines="4"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/descriptionToggle"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="36dp"
+                        android:paddingHorizontal="0dp"
+                        android:text="@string/expand_description"
+                        android:visibility="gone" />
+
+                </LinearLayout>
 
             </LinearLayout>
 
@@ -235,43 +250,6 @@
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="16sp"
                 android:textStyle="bold" />
-
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:scrollbars="none">
-
-                <com.google.android.material.chip.ChipGroup
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:paddingHorizontal="16dp"
-                    app:singleLine="true">
-
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chipVoiceOnly"
-                        style="@style/Widget.Material3.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/filter_voice_only" />
-
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chipNoCamrip"
-                        style="@style/Widget.Material3.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/filter_no_camrip" />
-
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chipFavoritesOnly"
-                        style="@style/Widget.Material3.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/filter_favorites_only" />
-
-                </com.google.android.material.chip.ChipGroup>
-
-            </HorizontalScrollView>
 
             <TextView
                 android:id="@+id/emptyTranslationsView"

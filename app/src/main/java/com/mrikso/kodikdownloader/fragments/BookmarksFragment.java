@@ -38,7 +38,20 @@ public class BookmarksFragment extends Fragment {
 
         binding.toolbar.setOnMenuItemClickListener(
                 item -> {
-                    if (item.getItemId() == R.id.about) {
+                    int id = item.getItemId();
+                    if (id == R.id.action_export_data) {
+                        if (requireActivity() instanceof MainActivity) {
+                            ((MainActivity) requireActivity()).startExportBackup();
+                        }
+                        return true;
+                    }
+                    if (id == R.id.action_import_data) {
+                        if (requireActivity() instanceof MainActivity) {
+                            ((MainActivity) requireActivity()).startImportBackup();
+                        }
+                        return true;
+                    }
+                    if (id == R.id.about) {
                         if (requireActivity() instanceof MainActivity) {
                             ((MainActivity) requireActivity()).showAboutDialog();
                         }

@@ -33,6 +33,7 @@ import com.mrikso.kodikdownloader.db.KodikDao;
 import com.mrikso.kodikdownloader.db.WatchHistoryEntity;
 import com.mrikso.kodikdownloader.dialogs.DelayedProgressDialog;
 import com.mrikso.kodikdownloader.dialogs.EpisodesBottomSheetFragment;
+import com.mrikso.kodikdownloader.dialogs.PosterDialogFragment;
 import com.mrikso.kodikdownloader.downloader.DownloadFile;
 import com.mrikso.kodikdownloader.downloader.DownloaderMode;
 import com.mrikso.kodikdownloader.model.BatchProgress;
@@ -206,13 +207,11 @@ public class TitleDetailsFragment extends Fragment
                 new LinearLayoutManager(requireContext()));
         binding.translationsRecyclerView.setAdapter(translationsAdapter);
 
-        binding.chipVoiceOnly.setOnCheckedChangeListener((b, c) -> applyTranslationFilters());
-        binding.chipNoCamrip.setOnCheckedChangeListener((b, c) -> applyTranslationFilters());
-        binding.chipFavoritesOnly.setOnCheckedChangeListener((b, c) -> applyTranslationFilters());
-
         binding.buttonMode.setOnClickListener(v -> showModeChooserDialog());
         binding.buttonQuality.setOnClickListener(v -> showPreferredQualityDialog());
         binding.buttonStatus.setOnClickListener(v -> showBookmarkStatusDialog());
+        binding.poster.setOnClickListener(v -> openPosterFullscreen());
+        binding.descriptionContainer.setOnClickListener(v -> toggleDescription());
         binding.descriptionToggle.setOnClickListener(v -> toggleDescription());
 
         updateModeQualityButtons();
@@ -537,6 +536,7 @@ public class TitleDetailsFragment extends Fragment
             binding.origTitleText.setText(b.titleOrig);
         }
         if (!TextUtils.isEmpty(b.posterUrl)) {
+            argPoster = b.posterUrl;
             loadPoster(b.posterUrl);
         }
         List<String> metaParts = new ArrayList<>();
@@ -618,24 +618,39 @@ public class TitleDetailsFragment extends Fragment
         }
 
         if (!TextUtils.isEmpty(desc)) {
-            binding.descriptionText.setVisibility(View.VISIBLE);
-            binding.descriptionText.setText(desc.trim());
+            String trimmed = desc.trim();
+            boolean expandable = trimmed.length() > 180 || trimmed.split("\n").length > 4;
+            binding.descriptionContainer.setVisibility(View.VISIBLE);
+            binding.descriptionText.setText(trimmed);
             binding.descriptionText.setMaxLines(descriptionExpanded ? Integer.MAX_VALUE : 4);
-            binding.descriptionToggle.setVisibility(desc.length() > 180 ? View.VISIBLE : View.GONE);
+            binding.descriptionToggle.setVisibility(expandable ? View.VISIBLE : View.GONE);
             binding.descriptionToggle.setText(
                     descriptionExpanded
                             ? R.string.collapse_description
                             : R.string.expand_description);
             hasAny = true;
         } else {
-            binding.descriptionText.setVisibility(View.GONE);
+            binding.descriptionContainer.setVisibility(View.GONE);
             binding.descriptionToggle.setVisibility(View.GONE);
         }
 
         binding.infoContainer.setVisibility(hasAny ? View.VISIBLE : View.GONE);
     }
 
+    private void openPosterFullscreen() {
+        if (TextUtils.isEmpty(argPoster)) return;
+        String title =
+                binding != null && binding.titleText.getText() != null
+                        ? binding.titleText.getText().toString()
+                        : argTitle;
+        PosterDialogFragment.newInstance(argPoster, title)
+                .show(getParentFragmentManager(), PosterDialogFragment.TAG);
+    }
+
     private void toggleDescription() {
+        if (binding == null || binding.descriptionToggle.getVisibility() != View.VISIBLE) {
+            return;
+        }
         descriptionExpanded = !descriptionExpanded;
         binding.descriptionText.setMaxLines(descriptionExpanded ? Integer.MAX_VALUE : 4);
         binding.descriptionToggle.setText(
@@ -759,10 +774,6 @@ public class TitleDetailsFragment extends Fragment
             return;
         }
 
-        boolean voiceOnly = binding.chipVoiceOnly.isChecked();
-        boolean noCamrip = binding.chipNoCamrip.isChecked();
-        boolean favOnly = binding.chipFavoritesOnly.isChecked();
-
         final int lastTrId = getPreferredTranslationId();
         final String lastTrTitle = getPreferredTranslationTitle();
         final String lastVarId = getPreferredVariantId();
@@ -773,17 +784,9 @@ public class TitleDetailsFragment extends Fragment
 
         List<SearchResultModel.Results> filtered = new ArrayList<>();
         for (SearchResultModel.Results item : currentGroup.getVariants()) {
-            SearchResultModel.Results.Translation tr = item.getTranslation();
-            if (voiceOnly && tr != null && "subtitles".equalsIgnoreCase(tr.getType())) {
-                continue;
+            if (item != null) {
+                filtered.add(item);
             }
-            if (noCamrip && item.isCamrip()) {
-                continue;
-            }
-            if (favOnly && !favoritePrefs.isFavorite(tr)) {
-                continue;
-            }
-            filtered.add(item);
         }
 
         Collections.sort(

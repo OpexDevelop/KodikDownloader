@@ -154,4 +154,16 @@
     </plurals>
     <string name="views_count_desc">Кількість переглядів</string>
     <string name="mark_watched_up_to_desc">Позначити переглянутим до цього епізоду</string>
+    <string name="action_export_data">Експорт даних</string>
+    <string name="action_import_data">Імпорт даних</string>
+    <string name="backup_export_success">Експортовано: закладок %1$d, історії %2$d, позначок %3$d, запитів %4$d</string>
+    <string name="backup_export_error">Помилка експорту: %s</string>
+    <string name="backup_import_error">Помилка імпорту: файл пошкоджено або нечитабельний</string>
+    <string name="backup_import_title">Імпорт резервної копії</string>
+    <string name="backup_import_summary">Закладок: %1$d\nІсторії: %2$d\nПозначок серій: %3$d\nІсторії пошуку: %4$d\nОбраних озвучок: %5$d</string>
+    <string name="backup_import_merge">Об’єднати</string>
+    <string name="backup_import_replace">Замінити все</string>
+    <string name="backup_import_success">Імпорт завершено</string>
+    <string name="close_desc">Закрити</string>
+    <string name="episode_action_unmark_from">Зняти позначки з епізоду %d і далі</string>
 </resources>

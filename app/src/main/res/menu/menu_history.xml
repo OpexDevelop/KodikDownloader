@@ -10,6 +10,16 @@
         app:showAsAction="ifRoom" />
 
     <item
+        android:id="@+id/action_export_data"
+        android:title="@string/action_export_data"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_import_data"
+        android:title="@string/action_import_data"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/about"
         android:title="@string/about"
         app:showAsAction="never" />

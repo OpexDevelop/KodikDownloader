@@ -49,6 +49,18 @@ public class HistoryFragment extends Fragment implements HistoryAdapter.OnHistor
                         confirmClearHistory();
                         return true;
                     }
+                    if (id == R.id.action_export_data) {
+                        if (requireActivity() instanceof MainActivity) {
+                            ((MainActivity) requireActivity()).startExportBackup();
+                        }
+                        return true;
+                    }
+                    if (id == R.id.action_import_data) {
+                        if (requireActivity() instanceof MainActivity) {
+                            ((MainActivity) requireActivity()).startImportBackup();
+                        }
+                        return true;
+                    }
                     if (id == R.id.about) {
                         if (requireActivity() instanceof MainActivity) {
                             ((MainActivity) requireActivity()).showAboutDialog();

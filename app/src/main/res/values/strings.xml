@@ -148,4 +148,16 @@
     </plurals>
     <string name="views_count_desc">Views count</string>
     <string name="mark_watched_up_to_desc">Mark watched up to this episode</string>
+    <string name="action_export_data">Export data</string>
+    <string name="action_import_data">Import data</string>
+    <string name="backup_export_success">Exported: %1$d bookmarks, %2$d history, %3$d marks, %4$d searches</string>
+    <string name="backup_export_error">Export failed: %s</string>
+    <string name="backup_import_error">Import failed: invalid or unreadable file</string>
+    <string name="backup_import_title">Import backup</string>
+    <string name="backup_import_summary">Bookmarks: %1$d\nHistory: %2$d\nEpisode marks: %3$d\nSearch history: %4$d\nFavorite translations: %5$d</string>
+    <string name="backup_import_merge">Merge</string>
+    <string name="backup_import_replace">Replace all</string>
+    <string name="backup_import_success">Import complete</string>
+    <string name="close_desc">Close</string>
+    <string name="episode_action_unmark_from">Unmark from ep. %d onwards</string>
 </resources>

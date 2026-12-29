@@ -293,7 +293,13 @@ public class EpisodesBottomSheetFragment extends BottomSheetDialogFragment
     @Override
     public void onEpisodeEyeClicked(EpisodeItem item) {
         if (TextUtils.isEmpty(groupKey)) return;
-        markWatchedUpTo(item);
+        EpisodeProgressEntity existing = progressMap.get(item.getEpisodeId());
+        boolean isWatched = existing != null && existing.watched;
+        if (isWatched) {
+            unmarkWatchedFrom(item);
+        } else {
+            markWatchedUpTo(item);
+        }
     }
 
     @Override
@@ -312,7 +318,11 @@ public class EpisodesBottomSheetFragment extends BottomSheetDialogFragment
                             isWatched
                                     ? R.string.episode_action_unmark_watched
                                     : R.string.episode_action_mark_watched),
-                    getString(R.string.episode_action_mark_up_to, item.getEpisode()),
+                    getString(
+                            isWatched
+                                    ? R.string.episode_action_unmark_from
+                                    : R.string.episode_action_mark_up_to,
+                            item.getEpisode()),
                     getString(R.string.episode_action_toggle_batch)
                 };
 
@@ -324,7 +334,11 @@ public class EpisodesBottomSheetFragment extends BottomSheetDialogFragment
                             if (which == 0) {
                                 toggleWatched(item, !isWatched);
                             } else if (which == 1) {
-                                markWatchedUpTo(item);
+                                if (isWatched) {
+                                    unmarkWatchedFrom(item);
+                                } else {
+                                    markWatchedUpTo(item);
+                                }
                             } else if (which == 2 && adapter != null) {
                                 adapter.toggleSelectionById(item);
                             }
@@ -405,11 +419,47 @@ public class EpisodesBottomSheetFragment extends BottomSheetDialogFragment
                                         key, target.getSeason(), target.getEpisode(), true);
                             }
                         });
-        Toast.makeText(
-                        requireContext(),
-                        getString(R.string.marked_up_to_toast, targets.size()),
-                        Toast.LENGTH_SHORT)
-                .show();
+    }
+
+    private void unmarkWatchedFrom(EpisodeItem target) {
+        final String key = groupKey;
+        final List<EpisodeItem> targets = new ArrayList<>();
+        for (EpisodeItem ep : allEpisodes) {
+            if (ep.getSeason() > target.getSeason()
+                    || (ep.getSeason() == target.getSeason()
+                            && ep.getEpisode() >= target.getEpisode())) {
+                targets.add(ep);
+            }
+        }
+        AppDatabase.executor()
+                .execute(
+                        () -> {
+                            long now = System.currentTimeMillis();
+                            List<EpisodeProgressEntity> batch = new ArrayList<>();
+                            for (EpisodeItem ep : targets) {
+                                EpisodeProgressEntity cur =
+                                        kodikDao.getEpisodeProgressSync(
+                                                key, ep.getSeason(), ep.getEpisode());
+                                if (cur != null && cur.watched) {
+                                    cur.watched = false;
+                                    cur.updatedAt = now;
+                                    batch.add(cur);
+                                }
+                            }
+                            if (!batch.isEmpty()) {
+                                kodikDao.upsertEpisodeProgressList(batch);
+                            }
+                            WatchHistoryEntity h = kodikDao.getHistoryItemSync(key);
+                            if (h != null
+                                    && (h.season > target.getSeason()
+                                            || (h.season == target.getSeason()
+                                                    && h.episode >= target.getEpisode()))) {
+                                h.season = target.getSeason();
+                                h.episode = target.getEpisode();
+                                h.watched = false;
+                                kodikDao.upsertHistory(h);
+                            }
+                        });
     }
 
     @Override

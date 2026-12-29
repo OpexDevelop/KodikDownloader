@@ -14,17 +14,26 @@ public interface KodikDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void upsertBookmark(BookmarkEntity entity);
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    void insertBookmarks(List<BookmarkEntity> entities);
+
     @Query("SELECT * FROM bookmarks WHERE groupKey = :groupKey LIMIT 1")
     LiveData<BookmarkEntity> observeBookmark(String groupKey);
 
     @Query("SELECT * FROM bookmarks WHERE groupKey = :groupKey LIMIT 1")
     BookmarkEntity getBookmarkSync(String groupKey);
 
+    @Query("SELECT * FROM bookmarks")
+    List<BookmarkEntity> getAllBookmarksSync();
+
     @Query("SELECT * FROM bookmarks WHERE status = :status ORDER BY updatedAt DESC")
     LiveData<List<BookmarkEntity>> observeBookmarksByStatus(String status);
 
     @Query("DELETE FROM bookmarks WHERE groupKey = :groupKey")
     void deleteBookmark(String groupKey);
+
+    @Query("DELETE FROM bookmarks")
+    void clearBookmarks();
 
     @Query("UPDATE bookmarks SET status = :status, updatedAt = :updatedAt WHERE groupKey = :groupKey")
     void updateBookmarkStatus(String groupKey, String status, long updatedAt);
@@ -47,8 +56,14 @@ public interface KodikDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void upsertHistory(WatchHistoryEntity entity);
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    void insertHistoryList(List<WatchHistoryEntity> entities);
+
     @Query("SELECT * FROM watch_history ORDER BY watchedAt DESC")
     LiveData<List<WatchHistoryEntity>> observeAllHistory();
+
+    @Query("SELECT * FROM watch_history")
+    List<WatchHistoryEntity> getAllHistorySync();
 
     @Query("SELECT * FROM watch_history WHERE groupKey = :groupKey LIMIT 1")
     LiveData<WatchHistoryEntity> observeHistoryItem(String groupKey);
@@ -76,16 +91,28 @@ public interface KodikDao {
     @Query("SELECT * FROM episode_progress WHERE groupKey = :groupKey")
     LiveData<List<EpisodeProgressEntity>> observeEpisodeProgress(String groupKey);
 
+    @Query("SELECT * FROM episode_progress")
+    List<EpisodeProgressEntity> getAllEpisodeProgressSync();
+
     @Query(
             "SELECT * FROM episode_progress "
                     + "WHERE groupKey = :groupKey AND season = :season AND episode = :episode LIMIT 1")
     EpisodeProgressEntity getEpisodeProgressSync(String groupKey, int season, int episode);
 
+    @Query("DELETE FROM episode_progress")
+    void clearEpisodeProgress();
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void upsertSearchQuery(SearchHistoryEntity entity);
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    void insertSearchHistoryList(List<SearchHistoryEntity> entities);
+
     @Query("SELECT * FROM search_history ORDER BY timestamp DESC LIMIT 20")
     LiveData<List<SearchHistoryEntity>> observeSearchHistory();
+
+    @Query("SELECT * FROM search_history ORDER BY timestamp DESC")
+    List<SearchHistoryEntity> getAllSearchHistorySync();
 
     @Query("DELETE FROM search_history WHERE `query` = :query")
     void deleteSearchQuery(String query);

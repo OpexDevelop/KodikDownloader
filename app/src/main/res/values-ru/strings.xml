@@ -154,4 +154,16 @@
     </plurals>
     <string name="views_count_desc">Количество просмотров</string>
     <string name="mark_watched_up_to_desc">Отметить просмотренным до этой серии</string>
+    <string name="action_export_data">Экспорт данных</string>
+    <string name="action_import_data">Импорт данных</string>
+    <string name="backup_export_success">Экспортировано: закладок %1$d, истории %2$d, отметок %3$d, запросов %4$d</string>
+    <string name="backup_export_error">Ошибка экспорта: %s</string>
+    <string name="backup_import_error">Ошибка импорта: файл повреждён или нечитаем</string>
+    <string name="backup_import_title">Импорт резервной копии</string>
+    <string name="backup_import_summary">Закладок: %1$d\nИстории: %2$d\nОтметок серий: %3$d\nИстории поиска: %4$d\nИзбранных озвучек: %5$d</string>
+    <string name="backup_import_merge">Объединить</string>
+    <string name="backup_import_replace">Заменить всё</string>
+    <string name="backup_import_success">Импорт завершён</string>
+    <string name="close_desc">Закрыть</string>
+    <string name="episode_action_unmark_from">Снять отметки с серии %d и далее</string>
 </resources>
