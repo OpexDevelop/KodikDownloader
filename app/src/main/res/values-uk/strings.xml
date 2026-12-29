@@ -72,8 +72,9 @@
     <string name="bookmark_added">Збережено у закладки</string>
     <string name="bookmark_removed">Видалено з закладок</string>
     <string name="status_watching">Дивлюся</string>
-    <string name="status_planned">Відкладено</string>
+    <string name="status_planned">У планах</string>
     <string name="status_completed">Переглянуто</string>
+    <string name="status_on_hold">Відкладено</string>
     <string name="status_dropped">Кинуто</string>
 
     <string name="mode_short_player">Плеєр</string>
