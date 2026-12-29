@@ -427,7 +427,7 @@ public class TitleDetailsFragment extends Fragment
         if (year > 0) metaParts.add(String.valueOf(year));
         if (!TextUtils.isEmpty(kind)) metaParts.add(kind.toUpperCase(Locale.ROOT));
         if (!TextUtils.isEmpty(statusStr)) metaParts.add(statusStr);
-        if (epAired != null && epTotal != null && epTotal > 0) {
+        if (epAired != null && epAired > 0 && epTotal != null && epTotal > 0 && !"released".equalsIgnoreCase(statusStr)) {
             metaParts.add(getString(R.string.episodes_aired_total, epAired, epTotal));
         } else if (primary.getType() != null
                 && primary.getType().contains("serial")
